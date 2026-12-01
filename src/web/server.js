@@ -16,13 +16,21 @@ import {
   createUser,
   updateUserProfile,
   updateUserAppearance,
+  incrementUserViews,
+  resetUserViews,
   activateUserWithKey,
   createRedeemKey,
   createRedeemKeys,
   checkKeyValidity,
   redeemKeyForExternalApp,
   getLinksByUserId,
+  getActiveLinksByUserId,
   addLink,
+  updateLink,
+  toggleLinkActive,
+  resetLinkClicks,
+  resetAllLinkClicks,
+  moveLinkOrder,
   deleteLink,
   getLinkById,
   incrementLinkClicks
@@ -89,6 +97,35 @@ const RESERVED_USERNAMES = [
 // Helper kiểm tra HTTPS
 const isRequestSecure = (req) => {
   return req.secure || req.headers['x-forwarded-proto'] === 'https';
+};
+
+// Chuẩn hóa và kiểm tra URL http/https an toàn
+const normalizeHttpUrl = (rawUrl) => {
+  let clean = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (!clean) return '';
+  if (!/^https?:\/\//i.test(clean)) {
+    clean = `https://${clean}`;
+  }
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return '';
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+};
+
+const wantsJsonResponse = (req) => {
+  return req.headers['content-type']?.includes('application/json') || req.headers.accept?.includes('application/json');
+};
+
+const sendActionResult = (req, res, payload = { success: true }) => {
+  if (wantsJsonResponse(req)) {
+    return res.json(payload);
+  }
+  return res.redirect('/dashboard');
 };
 
 // ==================== ROUTES GIAO DIỆN & AUTH ====================
@@ -341,18 +378,32 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
   res.redirect('/dashboard');
 });
 
+// Reset lượt xem trang cá nhân (Profile Views)
+app.post('/api/profile/reset-views', authMiddleware, async (req, res) => {
+  try {
+    await resetUserViews(req.user.id);
+    return sendActionResult(req, res, { success: true, views: 0 });
+  } catch (err) {
+    console.error('Lỗi reset profile views:', err);
+    if (wantsJsonResponse(req)) {
+      return res.status(500).json({ error: 'Không thể reset lượt xem trang.' });
+    }
+    return res.redirect('/dashboard');
+  }
+});
+
 // Cập nhật Giao diện (Background, Gradient khung & Nhạc nền)
 app.post('/api/appearance', authMiddleware, async (req, res) => {
   try {
     const cleanData = sanitizeAppearanceInput(req.body);
     await updateUserAppearance(req.user.id, cleanData);
-    if (req.headers['content-type']?.includes('application/json')) {
+    if (wantsJsonResponse(req)) {
       return res.json({ success: true, theme: buildThemeConfig(cleanData) });
     }
     return res.redirect('/dashboard');
   } catch (err) {
     console.error('Lỗi cập nhật giao diện:', err);
-    if (req.headers['content-type']?.includes('application/json')) {
+    if (wantsJsonResponse(req)) {
       return res.status(500).json({ error: 'Không thể lưu cài đặt giao diện.' });
     }
     return res.redirect('/dashboard');
@@ -361,25 +412,101 @@ app.post('/api/appearance', authMiddleware, async (req, res) => {
 
 // Thêm liên kết mới
 app.post('/api/links/add', authMiddleware, async (req, res) => {
-  let { title, url, subtitle, icon, type } = req.body;
-  if (!url) {
-    return res.status(400).send('Vui lòng nhập đường dẫn URL.');
-  }
-
-  url = url.trim();
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    url = `https://${url}`;
+  const { title, url, subtitle, icon, type } = req.body;
+  const normalizedUrl = normalizeHttpUrl(url);
+  if (!normalizedUrl) {
+    return res.status(400).send('Đường dẫn URL không hợp lệ.');
   }
 
   await addLink(
     req.user.id,
     title || 'Liên kết mới',
-    url,
+    normalizedUrl,
     subtitle || '',
     icon || '',
-    type || 'link'
+    type === 'social' ? 'social' : 'link'
   );
   res.redirect('/dashboard');
+});
+
+// Chỉnh sửa từng liên kết
+app.post('/api/links/:id/edit', authMiddleware, async (req, res) => {
+  const linkId = parseInt(req.params.id, 10);
+  if (isNaN(linkId)) {
+    return wantsJsonResponse(req)
+      ? res.status(400).json({ error: 'ID liên kết không hợp lệ.' })
+      : res.redirect('/dashboard');
+  }
+
+  const existing = await getLinkById(linkId);
+  if (!existing || Number(existing.user_id) !== Number(req.user.id)) {
+    return wantsJsonResponse(req)
+      ? res.status(404).json({ error: 'Không tìm thấy liên kết.' })
+      : res.redirect('/dashboard');
+  }
+
+  const { title, url, subtitle, icon, type, is_active } = req.body;
+  const normalizedUrl = normalizeHttpUrl(url);
+  if (!normalizedUrl) {
+    return wantsJsonResponse(req)
+      ? res.status(400).json({ error: 'Đường dẫn URL không hợp lệ.' })
+      : res.status(400).send('Đường dẫn URL không hợp lệ.');
+  }
+
+  const cleanTitle = typeof title === 'string' && title.trim() ? title.trim().slice(0, 100) : existing.title;
+  const cleanSubtitle = typeof subtitle === 'string' ? subtitle.trim().slice(0, 140) : '';
+  const cleanIcon = typeof icon === 'string' ? icon.trim().slice(0, 40) : existing.icon;
+  const cleanType = type === 'social' ? 'social' : 'link';
+  const activeFlag = is_active === undefined
+    ? (existing.is_active === 0 ? 0 : 1)
+    : (is_active === true || is_active === 1 || is_active === '1' || is_active === 'on' ? 1 : 0);
+
+  await updateLink(linkId, req.user.id, {
+    title: cleanTitle,
+    url: normalizedUrl,
+    subtitle: cleanType === 'link' ? cleanSubtitle : '',
+    icon: cleanIcon,
+    type: cleanType,
+    is_active: activeFlag
+  });
+
+  const updated = await getLinkById(linkId);
+  return sendActionResult(req, res, { success: true, link: updated });
+});
+
+// Bật / Tắt hiển thị liên kết
+app.post('/api/links/:id/toggle', authMiddleware, async (req, res) => {
+  const linkId = parseInt(req.params.id, 10);
+  if (!isNaN(linkId)) {
+    await toggleLinkActive(linkId, req.user.id);
+  }
+  const updated = !isNaN(linkId) ? await getLinkById(linkId) : null;
+  return sendActionResult(req, res, { success: true, is_active: updated ? updated.is_active : null });
+});
+
+// Thay đổi thứ tự liên kết (up / down)
+app.post('/api/links/:id/move', authMiddleware, async (req, res) => {
+  const linkId = parseInt(req.params.id, 10);
+  const direction = req.body?.direction;
+  if (!isNaN(linkId) && (direction === 'up' || direction === 'down')) {
+    await moveLinkOrder(linkId, req.user.id, direction);
+  }
+  return sendActionResult(req, res, { success: true });
+});
+
+// Reset lượt click/view của từng liên kết
+app.post('/api/links/:id/reset-clicks', authMiddleware, async (req, res) => {
+  const linkId = parseInt(req.params.id, 10);
+  if (!isNaN(linkId)) {
+    await resetLinkClicks(linkId, req.user.id);
+  }
+  return sendActionResult(req, res, { success: true, clicks: 0 });
+});
+
+// Reset lượt click/view của toàn bộ liên kết
+app.post('/api/links/reset-all-clicks', authMiddleware, async (req, res) => {
+  await resetAllLinkClicks(req.user.id);
+  return sendActionResult(req, res, { success: true });
 });
 
 // Xóa liên kết
@@ -399,8 +526,11 @@ app.get('/click/:linkId', async (req, res) => {
   if (!isNaN(linkId)) {
     const link = await getLinkById(linkId);
     if (link) {
-      await incrementLinkClicks(link.id);
-      return res.redirect(link.url);
+      const safeUrl = normalizeHttpUrl(link.url);
+      if (safeUrl) {
+        await incrementLinkClicks(link.id);
+        return res.redirect(safeUrl);
+      }
     }
   }
   res.redirect('/');
@@ -438,9 +568,11 @@ app.get('/:username', async (req, res) => {
     `);
   }
 
-  const links = await getLinksByUserId(user.id);
-  const theme = buildThemeConfig(user);
-  res.render('public_profile', { user, links, theme });
+  await incrementUserViews(user.id);
+  const userWithUpdatedViews = { ...user, views: Number(user.views || 0) + 1 };
+  const links = await getActiveLinksByUserId(user.id);
+  const theme = buildThemeConfig(userWithUpdatedViews);
+  res.render('public_profile', { user: userWithUpdatedViews, links, theme });
 });
 
 // Khởi động server (khi chạy độc lập / local)

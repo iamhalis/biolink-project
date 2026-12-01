@@ -52,6 +52,7 @@ export async function initDb() {
       music_title TEXT DEFAULT '',
       music_volume INTEGER DEFAULT 50,
       music_splash INTEGER DEFAULT 1,
+      views INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`,
     `CREATE TABLE IF NOT EXISTS links (
@@ -64,6 +65,7 @@ export async function initDb() {
       type TEXT DEFAULT 'link',
       clicks INTEGER DEFAULT 0,
       sort_order INTEGER DEFAULT 0,
+      is_active INTEGER DEFAULT 1,
       FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
     )`,
     `CREATE TABLE IF NOT EXISTS redeem_keys (
@@ -93,7 +95,8 @@ export async function initDb() {
     "ALTER TABLE users ADD COLUMN music_url TEXT DEFAULT ''",
     "ALTER TABLE users ADD COLUMN music_title TEXT DEFAULT ''",
     "ALTER TABLE users ADD COLUMN music_volume INTEGER DEFAULT 50",
-    "ALTER TABLE users ADD COLUMN music_splash INTEGER DEFAULT 1"
+    "ALTER TABLE users ADD COLUMN music_splash INTEGER DEFAULT 1",
+    "ALTER TABLE users ADD COLUMN views INTEGER DEFAULT 0"
   ];
 
   for (const sql of userMigrations) {
@@ -102,15 +105,18 @@ export async function initDb() {
     } catch (e) {}
   }
 
-  try {
-    await db.execute("ALTER TABLE links ADD COLUMN subtitle TEXT DEFAULT ''");
-  } catch (e) {}
-  try {
-    await db.execute("ALTER TABLE links ADD COLUMN icon TEXT DEFAULT ''");
-  } catch (e) {}
-  try {
-    await db.execute("ALTER TABLE links ADD COLUMN type TEXT DEFAULT 'link'");
-  } catch (e) {}
+  const linkMigrations = [
+    "ALTER TABLE links ADD COLUMN subtitle TEXT DEFAULT ''",
+    "ALTER TABLE links ADD COLUMN icon TEXT DEFAULT ''",
+    "ALTER TABLE links ADD COLUMN type TEXT DEFAULT 'link'",
+    "ALTER TABLE links ADD COLUMN is_active INTEGER DEFAULT 1"
+  ];
+
+  for (const sql of linkMigrations) {
+    try {
+      await db.execute(sql);
+    } catch (e) {}
+  }
 
   isInitialized = true;
 }
@@ -240,6 +246,22 @@ export async function createRedeemKeys(codes) {
   return codes;
 }
 
+export async function incrementUserViews(id) {
+  await initDb();
+  await db.execute({
+    sql: 'UPDATE users SET views = COALESCE(views, 0) + 1 WHERE id = ?',
+    args: [id]
+  });
+}
+
+export async function resetUserViews(id) {
+  await initDb();
+  await db.execute({
+    sql: 'UPDATE users SET views = 0 WHERE id = ?',
+    args: [id]
+  });
+}
+
 export async function getLinksByUserId(userId) {
   await initDb();
   const result = await db.execute({
@@ -249,12 +271,90 @@ export async function getLinksByUserId(userId) {
   return result.rows;
 }
 
+export async function getActiveLinksByUserId(userId) {
+  await initDb();
+  const result = await db.execute({
+    sql: 'SELECT * FROM links WHERE user_id = ? AND COALESCE(is_active, 1) = 1 ORDER BY sort_order ASC, id ASC',
+    args: [userId]
+  });
+  return result.rows;
+}
+
 export async function addLink(userId, title, url, subtitle = '', icon = '', type = 'link') {
   await initDb();
-  await db.execute({
-    sql: 'INSERT INTO links (user_id, title, url, subtitle, icon, type) VALUES (?, ?, ?, ?, ?, ?)',
-    args: [userId, title.trim(), url.trim(), (subtitle || '').trim(), (icon || '').trim(), type || 'link']
+  const maxResult = await db.execute({
+    sql: 'SELECT COALESCE(MAX(sort_order), -1) AS max_order FROM links WHERE user_id = ?',
+    args: [userId]
   });
+  const nextOrder = Number(maxResult.rows[0]?.max_order ?? -1) + 1;
+  await db.execute({
+    sql: 'INSERT INTO links (user_id, title, url, subtitle, icon, type, sort_order, is_active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)',
+    args: [userId, title.trim(), url.trim(), (subtitle || '').trim(), (icon || '').trim(), type || 'link', nextOrder]
+  });
+}
+
+export async function updateLink(linkId, userId, { title, url, subtitle = '', icon = '', type = 'link', is_active = 1 }) {
+  await initDb();
+  await db.execute({
+    sql: `UPDATE links
+      SET title = ?, url = ?, subtitle = ?, icon = ?, type = ?, is_active = ?
+      WHERE id = ? AND user_id = ?`,
+    args: [
+      title.trim(),
+      url.trim(),
+      (subtitle || '').trim(),
+      (icon || '').trim(),
+      type === 'social' ? 'social' : 'link',
+      is_active ? 1 : 0,
+      linkId,
+      userId
+    ]
+  });
+}
+
+export async function toggleLinkActive(linkId, userId) {
+  await initDb();
+  await db.execute({
+    sql: 'UPDATE links SET is_active = CASE WHEN COALESCE(is_active, 1) = 1 THEN 0 ELSE 1 END WHERE id = ? AND user_id = ?',
+    args: [linkId, userId]
+  });
+}
+
+export async function resetLinkClicks(linkId, userId) {
+  await initDb();
+  await db.execute({
+    sql: 'UPDATE links SET clicks = 0 WHERE id = ? AND user_id = ?',
+    args: [linkId, userId]
+  });
+}
+
+export async function resetAllLinkClicks(userId) {
+  await initDb();
+  await db.execute({
+    sql: 'UPDATE links SET clicks = 0 WHERE user_id = ?',
+    args: [userId]
+  });
+}
+
+export async function moveLinkOrder(linkId, userId, direction) {
+  await initDb();
+  const links = await getLinksByUserId(userId);
+  const index = links.findIndex(item => Number(item.id) === Number(linkId));
+  if (index === -1) return false;
+
+  const targetIndex = direction === 'up' ? index - 1 : direction === 'down' ? index + 1 : -1;
+  if (targetIndex < 0 || targetIndex >= links.length) return false;
+
+  const reordered = [...links];
+  const [moved] = reordered.splice(index, 1);
+  reordered.splice(targetIndex, 0, moved);
+
+  const statements = reordered.map((item, idx) => ({
+    sql: 'UPDATE links SET sort_order = ? WHERE id = ? AND user_id = ?',
+    args: [idx, item.id, userId]
+  }));
+  await db.batch(statements);
+  return true;
 }
 
 export async function deleteLink(linkId, userId) {

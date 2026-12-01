@@ -464,10 +464,52 @@
           </form>
         </div>
 
+        <!-- Thống kê lượt xem & click + nút Reset -->
+        <%
+          const totalLinkClicks = links.reduce((sum, item) => sum + Number(item.clicks || 0), 0);
+          const activeLinksCount = links.filter(item => item.is_active !== 0).length;
+        %>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-mono text-stone-500 uppercase">Lượt xem trang</div>
+              <div id="stat-profile-views" class="text-lg font-bold font-mono text-stone-900"><%= user.views || 0 %></div>
+            </div>
+            <button type="button" onclick="resetProfileViews()"
+              title="Reset lượt xem trang về 0"
+              class="text-[11px] font-mono font-semibold px-2.5 py-1.5 rounded-xl bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-stone-700 border border-stone-200 transition cursor-pointer shrink-0">
+              ↻ Reset view
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-mono text-stone-500 uppercase">Tổng click link</div>
+              <div id="stat-total-clicks" class="text-lg font-bold font-mono text-stone-900"><%= totalLinkClicks %></div>
+            </div>
+            <button type="button" onclick="resetAllLinkClicks()"
+              title="Reset lượt click của tất cả liên kết về 0"
+              class="text-[11px] font-mono font-semibold px-2.5 py-1.5 rounded-xl bg-white hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-stone-700 border border-stone-200 transition cursor-pointer shrink-0">
+              ↻ Reset tất cả
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-stone-50 border border-stone-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-mono text-stone-500 uppercase">Đang hiển thị</div>
+              <div class="text-lg font-bold font-mono text-stone-900"><%= activeLinksCount %> / <%= links.length %></div>
+            </div>
+            <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-white border border-stone-200 text-stone-600">
+              Liên kết
+            </span>
+          </div>
+        </div>
+
         <!-- Danh sách Links hiện tại -->
         <div class="space-y-3">
           <div class="flex justify-between items-center text-xs font-mono text-stone-500">
             <span>TẤT CẢ LIÊN KẾT ĐÃ THÊM (<%= links.length %>)</span>
+            <span class="text-[11px] text-stone-400">Bấm ✏️ để chỉnh sửa từng liên kết</span>
           </div>
 
           <% if (links.length === 0) { %>
@@ -477,19 +519,37 @@
             </div>
           <% } %>
 
-          <% links.forEach(link => { %>
-            <div class="flex items-center justify-between p-4 bg-white border border-stone-200 rounded-2xl shadow-sm hover:border-stone-400 transition group">
-              <div class="flex items-center gap-3 min-w-0 pr-4">
+          <% links.forEach((link, idx) => { %>
+            <% const isHidden = link.is_active === 0; %>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-white border border-stone-200 rounded-2xl shadow-sm hover:border-stone-400 transition group <%= isHidden ? 'opacity-65 bg-stone-50/70' : '' %>">
+              <div class="flex items-center gap-3 min-w-0 pr-2">
+                <!-- Nút đổi thứ tự -->
+                <div class="flex flex-col gap-0.5 flex-shrink-0">
+                  <button type="button" onclick="moveLink(<%= link.id %>, 'up')" title="Di chuyển lên"
+                    <%= idx === 0 ? 'disabled' : '' %>
+                    class="w-6 h-5 flex items-center justify-center rounded-md border border-stone-200 text-[10px] text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition">
+                    ▲
+                  </button>
+                  <button type="button" onclick="moveLink(<%= link.id %>, 'down')" title="Di chuyển xuống"
+                    <%= idx === links.length - 1 ? 'disabled' : '' %>
+                    class="w-6 h-5 flex items-center justify-center rounded-md border border-stone-200 text-[10px] text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition">
+                    ▼
+                  </button>
+                </div>
+
                 <div class="w-9 h-9 rounded-full bg-stone-100 border border-stone-200 flex items-center justify-center flex-shrink-0 text-stone-800">
                   <%- getIconSvg(link.icon, link.url, 'w-4 h-4') %>
                 </div>
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center flex-wrap gap-1.5">
                     <span class="font-semibold text-sm text-gray-900 truncate"><%= link.title %></span>
                     <% if (link.type === 'social') { %>
                       <span class="text-[10px] bg-stone-900 text-stone-100 font-mono px-2 py-0.5 rounded-full">Icon MXH</span>
                     <% } else { %>
                       <span class="text-[10px] bg-stone-200 text-stone-700 font-mono px-2 py-0.5 rounded-full">Thẻ nút</span>
+                    <% } %>
+                    <% if (isHidden) { %>
+                      <span class="text-[10px] bg-amber-100 text-amber-800 border border-amber-200 font-mono px-2 py-0.5 rounded-full">Đang ẩn</span>
                     <% } %>
                   </div>
                   <% if (link.subtitle) { %>
@@ -501,10 +561,39 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-2 flex-shrink-0">
-                <span class="text-xs font-semibold text-stone-600 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-full font-mono">
-                  <%= link.clicks %> clicks
-                </span>
+              <div class="flex items-center justify-end gap-1.5 flex-shrink-0">
+                <div class="flex items-center bg-stone-100 border border-stone-200 rounded-full pl-2.5 pr-1 py-0.5 gap-1">
+                  <span id="link-clicks-<%= link.id %>" class="text-xs font-semibold text-stone-700 font-mono">
+                    <%= link.clicks %> views
+                  </span>
+                  <button type="button" onclick="resetSingleLinkClicks(<%= link.id %>)" title="Reset lượt xem/click của liên kết này về 0"
+                    class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] text-stone-500 hover:text-red-600 hover:bg-white transition cursor-pointer">
+                    ↻
+                  </button>
+                </div>
+
+                <button type="button" onclick="toggleLinkVisibility(<%= link.id %>)"
+                  title="<%= isHidden ? 'Hiện liên kết trên Bio' : 'Ẩn liên kết tạm thời' %>"
+                  class="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition cursor-pointer">
+                  <% if (isHidden) { %>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>
+                    </svg>
+                  <% } else { %>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                    </svg>
+                  <% } %>
+                </button>
+
+                <button type="button" onclick="openEditLinkModal(<%= link.id %>)" title="Chỉnh sửa liên kết"
+                  class="p-1.5 text-stone-500 hover:text-stone-900 hover:bg-stone-100 rounded-lg transition cursor-pointer">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                  </svg>
+                </button>
+
                 <form action="/api/links/<%= link.id %>/delete" method="POST" onsubmit="return confirm('Bạn có chắc muốn xóa liên kết này?');">
                   <button type="submit" title="Xóa liên kết"
                     class="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition cursor-pointer">
@@ -556,6 +645,11 @@
                     ✻
                   </div>
                   <div class="flex items-center gap-1.5">
+                    <span class="preview-pill h-6 px-2 rounded-full flex items-center gap-1 border text-[9px] font-mono"
+                          style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
+                      <span>👁</span>
+                      <span id="preview-views-count"><%= user.views || 0 %></span>
+                    </span>
                     <span class="preview-pill w-6 h-6 rounded-full flex items-center justify-center border text-[10px]"
                           style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
                       ↑
@@ -571,8 +665,8 @@
                 <p id="preview-bio" class="text-[11px] font-mono mb-2 px-1 leading-relaxed" style="color: <%= theme.mutedTextColor %>;"><%= user.bio %></p>
 
                 <%
-                  const previewSocials = links.filter(l => l.type === 'social');
-                  const previewCards = links.filter(l => l.type !== 'social');
+                  const previewSocials = links.filter(l => l.type === 'social' && l.is_active !== 0);
+                  const previewCards = links.filter(l => l.type !== 'social' && l.is_active !== 0);
                 %>
 
                 <!-- Hàng Icon MXH mô phỏng -->
@@ -624,12 +718,114 @@
     </div>
   </main>
 
+  <!-- Modal Chỉnh Sửa Liên Kết -->
+  <div id="edit-link-modal" class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs hidden items-center justify-center p-4" onclick="if(event.target === this) closeEditLinkModal()">
+    <div class="bg-white rounded-3xl shadow-2xl border border-stone-200 max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-stone-100">
+        <div>
+          <h3 class="text-base font-bold font-mono text-gray-900">✏️ Chỉnh sửa liên kết</h3>
+          <p class="text-[11px] font-mono text-stone-500 mt-0.5">
+            Lượt xem/click hiện tại: <span id="edit-link-clicks-badge" class="font-bold text-stone-800">0</span>
+          </p>
+        </div>
+        <button type="button" onclick="closeEditLinkModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center text-sm cursor-pointer transition">
+          ✕
+        </button>
+      </div>
+
+      <form id="edit-link-form" class="space-y-4">
+        <input type="hidden" id="edit-link-id">
+        <input type="hidden" id="edit-link-icon" value="custom">
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1.5 font-mono">BIỂU TƯỢNG (ICON)</label>
+          <div class="flex flex-wrap gap-1.5" id="edit-preset-buttons">
+            <% SOCIAL_PRESETS.forEach(p => { %>
+              <button type="button"
+                onclick="selectEditIcon('<%= p.id %>')"
+                data-edit-icon="<%= p.id %>"
+                class="edit-icon-btn px-2.5 py-1.5 rounded-xl border border-stone-200 text-xs font-mono flex items-center gap-1.5 bg-white text-stone-700 hover:bg-stone-100 transition cursor-pointer">
+                <span class="w-3.5 h-3.5 flex items-center justify-center">
+                  <%- getIconSvg(p.id, '', 'w-3.5 h-3.5') %>
+                </span>
+                <span><%= p.name %></span>
+              </button>
+            <% }) %>
+            <button type="button"
+              onclick="selectEditIcon('custom')"
+              data-edit-icon="custom"
+              class="edit-icon-btn px-2.5 py-1.5 rounded-xl border border-stone-200 text-xs font-mono flex items-center gap-1.5 bg-white text-stone-700 hover:bg-stone-100 transition cursor-pointer">
+              <span>🌐 Tùy chỉnh</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1 font-mono">TIÊU ĐỀ LIÊN KẾT</label>
+            <input type="text" id="edit-link-title" required maxlength="100"
+              class="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-stone-700 mb-1 font-mono">KIỂU HIỂN THỊ</label>
+            <select id="edit-link-type" onchange="handleEditTypeChange()"
+              class="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black font-mono">
+              <option value="social">🌟 Icon MXH (ở đầu hồ sơ)</option>
+              <option value="link">🔲 Thẻ liên kết dài (danh sách dưới)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-stone-700 mb-1 font-mono">ĐƯỜNG DẪN ĐẦY ĐỦ (URL)</label>
+          <input type="text" id="edit-link-url" required placeholder="https://..."
+            class="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black font-mono">
+        </div>
+
+        <div id="edit-wrapper-subtitle">
+          <label class="block text-xs font-semibold text-stone-700 mb-1 font-mono">MÔ TẢ PHỤ (SUBTITLE)</label>
+          <input type="text" id="edit-link-subtitle" maxlength="140" placeholder="VD: Bấm vào đây để xem chi tiết"
+            class="w-full px-3 py-2 border border-stone-300 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black font-mono">
+        </div>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-stone-50 border border-stone-200 cursor-pointer">
+          <input type="checkbox" id="edit-link-active" class="w-4 h-4 accent-black rounded cursor-pointer">
+          <div>
+            <div class="text-xs font-semibold font-mono text-stone-800">Hiển thị liên kết trên trang Bio</div>
+            <div class="text-[11px] text-stone-500">Bỏ chọn nếu muốn tạm ẩn mà không xóa dữ liệu lượt click.</div>
+          </div>
+        </label>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-stone-100">
+          <button type="button" onclick="resetEditingLinkClicks()"
+            class="text-xs font-mono font-semibold px-3 py-2 rounded-xl border border-red-200 text-red-600 bg-red-50 hover:bg-red-100 transition cursor-pointer">
+            ↻ Reset view (về 0)
+          </button>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeEditLinkModal()"
+              class="text-xs font-mono font-semibold px-4 py-2 rounded-xl border border-stone-200 text-stone-600 hover:bg-stone-100 transition cursor-pointer">
+              Hủy
+            </button>
+            <button type="submit" id="btn-save-edit-link"
+              class="bg-black hover:bg-stone-800 text-white text-xs font-mono font-semibold px-5 py-2 rounded-xl transition shadow cursor-pointer">
+              Lưu thay đổi
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Script xử lý chọn MXH & tự động điền Link + Giao diện Live Preview -->
   <script type="application/json" id="presets-data">
     <%- JSON.stringify(SOCIAL_PRESETS) %>
   </script>
   <script type="application/json" id="theme-presets-data">
     <%- JSON.stringify(THEME_PRESETS) %>
+  </script>
+  <script type="application/json" id="links-data">
+    <%- JSON.stringify(links).replace(/</g, '\\u003c') %>
   </script>
   <script>
     const PRESETS = JSON.parse(document.getElementById('presets-data').textContent);
@@ -970,6 +1166,162 @@
     });
 
     syncAppearancePreview();
+
+    // ==================== CHỈNH SỬA LIÊN KẾT & RESET VIEW ====================
+    const LINKS_DATA = JSON.parse(document.getElementById('links-data').textContent);
+
+    function reloadPreservingScroll() {
+      sessionStorage.setItem('dashboard_scroll_y', String(window.scrollY));
+      window.location.reload();
+    }
+
+    (function restoreScroll() {
+      const savedY = sessionStorage.getItem('dashboard_scroll_y');
+      if (savedY !== null) {
+        sessionStorage.removeItem('dashboard_scroll_y');
+        window.scrollTo(0, parseInt(savedY, 10) || 0);
+      }
+    })();
+
+    async function postJson(url, payload = {}) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Thao tác thất bại.');
+      }
+      return data;
+    }
+
+    function selectEditIcon(iconId) {
+      document.getElementById('edit-link-icon').value = iconId;
+      document.querySelectorAll('.edit-icon-btn').forEach(btn => {
+        if (btn.getAttribute('data-edit-icon') === iconId) {
+          btn.className = 'edit-icon-btn px-2.5 py-1.5 rounded-xl border border-black text-xs font-mono flex items-center gap-1.5 bg-black text-white font-semibold transition cursor-pointer';
+        } else {
+          btn.className = 'edit-icon-btn px-2.5 py-1.5 rounded-xl border border-stone-200 text-xs font-mono flex items-center gap-1.5 bg-white text-stone-700 hover:bg-stone-100 transition cursor-pointer';
+        }
+      });
+    }
+
+    function handleEditTypeChange() {
+      const type = document.getElementById('edit-link-type').value;
+      document.getElementById('edit-wrapper-subtitle').classList.toggle('hidden', type !== 'link');
+    }
+
+    function openEditLinkModal(linkId) {
+      const link = LINKS_DATA.find(item => Number(item.id) === Number(linkId));
+      if (!link) return;
+
+      document.getElementById('edit-link-id').value = link.id;
+      document.getElementById('edit-link-title').value = link.title || '';
+      document.getElementById('edit-link-url').value = link.url || '';
+      document.getElementById('edit-link-subtitle').value = link.subtitle || '';
+      document.getElementById('edit-link-type').value = link.type === 'social' ? 'social' : 'link';
+      document.getElementById('edit-link-active').checked = link.is_active !== 0;
+      document.getElementById('edit-link-clicks-badge').textContent = (link.clicks || 0) + ' views';
+
+      selectEditIcon(link.icon || 'custom');
+      handleEditTypeChange();
+
+      const modal = document.getElementById('edit-link-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditLinkModal() {
+      const modal = document.getElementById('edit-link-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeEditLinkModal();
+    });
+
+    document.getElementById('edit-link-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-link-id').value;
+      const btn = document.getElementById('btn-save-edit-link');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
+
+      try {
+        await postJson(`/api/links/${id}/edit`, {
+          title: document.getElementById('edit-link-title').value,
+          url: document.getElementById('edit-link-url').value,
+          subtitle: document.getElementById('edit-link-subtitle').value,
+          icon: document.getElementById('edit-link-icon').value,
+          type: document.getElementById('edit-link-type').value,
+          is_active: document.getElementById('edit-link-active').checked
+        });
+        reloadPreservingScroll();
+      } catch (err) {
+        alert(err.message || 'Không thể lưu chỉnh sửa liên kết.');
+        btn.disabled = false;
+        btn.textContent = 'Lưu thay đổi';
+      }
+    });
+
+    async function resetSingleLinkClicks(linkId) {
+      if (!confirm('Reset lượt xem/click của liên kết này về 0?')) return;
+      try {
+        await postJson(`/api/links/${linkId}/reset-clicks`);
+        reloadPreservingScroll();
+      } catch (err) {
+        alert(err.message || 'Không thể reset lượt xem liên kết.');
+      }
+    }
+
+    async function resetEditingLinkClicks() {
+      const linkId = document.getElementById('edit-link-id').value;
+      if (!linkId) return;
+      await resetSingleLinkClicks(linkId);
+    }
+
+    async function resetAllLinkClicks() {
+      if (!confirm('Reset lượt xem/click của TẤT CẢ liên kết về 0?')) return;
+      try {
+        await postJson('/api/links/reset-all-clicks');
+        reloadPreservingScroll();
+      } catch (err) {
+        alert(err.message || 'Không thể reset tất cả lượt click.');
+      }
+    }
+
+    async function resetProfileViews() {
+      if (!confirm('Reset lượt xem trang cá nhân (Profile Views) về 0?')) return;
+      try {
+        await postJson('/api/profile/reset-views');
+        reloadPreservingScroll();
+      } catch (err) {
+        alert(err.message || 'Không thể reset lượt xem trang.');
+      }
+    }
+
+    async function toggleLinkVisibility(linkId) {
+      try {
+        await postJson(`/api/links/${linkId}/toggle`);
+        reloadPreservingScroll();
+      } catch (err) {
+        alert(err.message || 'Không thể thay đổi trạng thái hiển thị.');
+      }
+    }
+
+    async function moveLink(linkId, direction) {
+      try {
+        await postJson(`/api/links/${linkId}/move`, { direction });
+        reloadPreservingScroll();
+      } catch (err) {
+        alert(err.message || 'Không thể thay đổi thứ tự liên kết.');
+      }
+    }
   </script>
 </body>
 </html>
