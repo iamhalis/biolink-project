@@ -95,7 +95,7 @@
     <% if (theme.musicType === 'audio') { %>
       <audio id="bg-audio" loop preload="auto" src="<%= theme.music_url %>"></audio>
     <% } else if (theme.musicType === 'youtube') { %>
-      <div class="fixed -left-[9999px] -top-[9999px] w-px h-px overflow-hidden pointer-events-none">
+      <div aria-hidden="true" class="fixed bottom-0 right-0 w-[200px] h-[200px] overflow-hidden opacity-0 pointer-events-none -z-50 select-none">
         <div id="yt-player"></div>
       </div>
     <% } %>
@@ -347,17 +347,28 @@
 
         window.onYouTubeIframeAPIReady = function() {
           ytPlayer = new YT.Player('yt-player', {
+            width: '200',
+            height: '200',
             videoId: '<%= theme.youtubeId %>',
             playerVars: {
               autoplay: HAS_SPLASH ? 0 : 1,
               loop: 1,
               playlist: '<%= theme.youtubeId %>',
               controls: 0,
-              disablekb: 1
+              disablekb: 1,
+              playsinline: 1,
+              fs: 0,
+              rel: 0,
+              iv_load_policy: 3
             },
             events: {
               onReady: function(event) {
                 ytReady = true;
+                const iframe = event.target.getIframe && event.target.getIframe();
+                if (iframe) {
+                  iframe.setAttribute('playsinline', '');
+                  iframe.setAttribute('tabindex', '-1');
+                }
                 event.target.setVolume(INITIAL_VOL);
                 if (pendingStart || !HAS_SPLASH) {
                   startMusic();
