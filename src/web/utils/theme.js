@@ -36,7 +36,7 @@ export const THEME_PRESETS = [
     text_color: '#1c1917'
   },
   {
-    id: 'discord-midnight',
+    id: 'midnight-smoke',
     name: 'Midnight Smoke',
     bg_type: 'gradient',
     bg_color: '#09090b',

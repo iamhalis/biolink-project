@@ -341,7 +341,7 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
   res.redirect('/dashboard');
 });
 
-// Cập nhật Giao diện (Background, Gradient khung kiểu Discord & Nhạc nền)
+// Cập nhật Giao diện (Background, Gradient khung & Nhạc nền)
 app.post('/api/appearance', authMiddleware, async (req, res) => {
   try {
     const cleanData = sanitizeAppearanceInput(req.body);

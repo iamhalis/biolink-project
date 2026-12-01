@@ -69,7 +69,7 @@
     </div>
   <% } %>
 
-  <!-- Thanh điều khiển Nhạc nền góc trên bên trái (giống Guns.lol / Discord) -->
+  <!-- Thanh điều khiển Nhạc nền góc trên bên trái -->
   <% if (theme.musicType !== 'none') { %>
     <div class="fixed top-4 left-4 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white shadow-xl max-w-[calc(100vw-2rem)]">
       <button type="button" id="music-toggle-btn" onclick="toggleMusicPlay()" title="Phát / Tạm dừng nhạc"
@@ -101,7 +101,7 @@
     <% } %>
   <% } %>
 
-  <!-- Khung Profile Card (Discord Gradient / Glassmorphism) -->
+  <!-- Khung Profile Card (Gradient / Glassmorphism) -->
   <div class="relative z-10 w-full max-w-md rounded-[38px] p-6 shadow-2xl border flex flex-col items-center my-12 md:my-6 transition-all"
        style="<%= theme.cardStyleCss %>">
     

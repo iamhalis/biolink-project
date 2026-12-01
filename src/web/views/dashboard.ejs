@@ -69,18 +69,18 @@
         </form>
       </div>
 
-      <!-- Box 1.5: Giao diện Background, Gradient Khung (kiểu Discord) & Nhạc nền -->
+      <!-- Box 1.5: Giao diện Background, Gradient Khung & Nhạc nền -->
       <div class="bg-white p-6 rounded-3xl shadow-sm border border-stone-200 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-base font-bold font-mono text-gray-900 flex items-center gap-2">
-            <span>🎨 Giao diện, Khung Discord & Nhạc nền</span>
+            <span>🎨 Giao diện, Khung & Nhạc nền</span>
           </h2>
           <span id="appearance-save-badge" class="hidden text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
             ✓ Đã lưu giao diện
           </span>
         </div>
 
-        <!-- Preset Mẫu nhanh kiểu Discord Nitro / Guns.lol -->
+        <!-- Preset Mẫu nhanh -->
         <div>
           <div class="text-[11px] font-semibold font-mono text-stone-500 uppercase mb-2">Mẫu phối màu nhanh (Presets):</div>
           <div class="flex flex-wrap gap-2">
@@ -100,7 +100,7 @@
         <div class="flex bg-stone-100 p-1 rounded-2xl gap-1">
           <button type="button" onclick="switchAppearanceTab('card')" id="app-tab-card"
             class="flex-1 py-2 text-xs font-mono font-semibold rounded-xl bg-white text-stone-900 shadow-xs transition cursor-pointer">
-            ✨ Khung (Discord)
+            ✨ Khung
           </button>
           <button type="button" onclick="switchAppearanceTab('bg')" id="app-tab-bg"
             class="flex-1 py-2 text-xs font-mono font-semibold rounded-xl text-stone-500 hover:text-stone-900 transition cursor-pointer">
@@ -113,7 +113,7 @@
         </div>
 
         <form id="appearance-form" action="/api/appearance" method="POST" class="space-y-4">
-          <!-- PANEL 1: Khung / Card Theme (Giống Discord Profile Theme) -->
+          <!-- PANEL 1: Khung / Card Theme -->
           <div id="app-panel-card" class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-stone-600 mb-1.5 font-mono">KIỂU NỀN KHUNG</label>
@@ -127,7 +127,7 @@
                 <label class="cursor-pointer">
                   <input type="radio" name="card_type" value="gradient" class="peer sr-only" <%= theme.card_type === 'gradient' ? 'checked' : '' %> onchange="syncAppearancePreview()">
                   <div class="text-center py-2 px-3 rounded-xl border border-stone-200 text-xs font-mono peer-checked:bg-black peer-checked:text-white peer-checked:border-black transition">
-                    Gradient (Kiểu Discord)
+                    Gradient
                   </div>
                 </label>
               </div>
@@ -313,7 +313,7 @@
                 placeholder="https://... (.mp3, .ogg, .wav hoặc link YouTube)"
                 class="w-full px-3 py-2 border rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-black font-mono">
               <p class="text-[11px] text-stone-500 font-mono mt-1">
-                Hỗ trợ link file âm thanh trực tiếp (.mp3, .ogg, .wav, Catbox/Discord CDN) hoặc link YouTube. Để trống để tắt nhạc.
+                Hỗ trợ link file âm thanh trực tiếp (.mp3, .ogg, .wav, Catbox...) hoặc link YouTube. Để trống để tắt nhạc.
               </p>
             </div>
 
@@ -538,7 +538,7 @@
 
             <!-- Nội dung cuộn bên trong màn hình -->
             <div class="relative z-10 w-full h-full overflow-y-auto p-3.5 flex flex-col">
-              <!-- Mini Music Pill Preview (Top-left giống Discord/Guns.lol) -->
+              <!-- Mini Music Pill Preview (Top-left) -->
               <div id="preview-music-pill" class="<%= theme.music_url ? 'flex' : 'hidden' %> items-center gap-1.5 self-start mb-2.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[10px] font-mono max-w-full shadow">
                 <span>🔊</span>
                 <div class="w-10 h-1 bg-white/30 rounded-full overflow-hidden shrink-0">
@@ -868,7 +868,7 @@
         previewBgOverlay.classList.add('hidden');
       }
 
-      // Cập nhật Card Khung (kiểu Discord)
+      // Cập nhật Card Khung
       const previewCard = document.getElementById('preview-card');
       const primaryRgba = hexToRgbaJs(cardColor, cardOpacity);
       const accentRgba = hexToRgbaJs(cardEnd, cardOpacity);
