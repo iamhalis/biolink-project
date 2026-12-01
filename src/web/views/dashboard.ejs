@@ -208,6 +208,59 @@
                   class="flex-1 bg-transparent text-xs font-mono focus:outline-none uppercase">
               </div>
             </div>
+
+            <!-- Độ giãn & Kích thước khung -->
+            <div class="pt-3 border-t border-stone-100 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-stone-700 font-mono uppercase">📐 Độ giãn & Kích thước khung</span>
+                <button type="button" onclick="resetCardSpacing()"
+                  class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition cursor-pointer">
+                  Đặt lại mặc định
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div class="flex justify-between text-xs font-mono text-stone-600 mb-1">
+                    <span class="font-semibold">ĐỘ RỘNG KHUNG (PC)</span>
+                    <span id="val-card-width"><%= theme.card_width %>px</span>
+                  </div>
+                  <input type="range" name="card_width" id="input-card-width" min="320" max="720" step="4" value="<%= theme.card_width %>"
+                    oninput="document.getElementById('val-card-width').textContent = this.value + 'px'; syncAppearancePreview();"
+                    class="w-full accent-black cursor-pointer">
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-mono text-stone-600 mb-1">
+                    <span class="font-semibold">ĐỘ GIÃN LỀ TRONG</span>
+                    <span id="val-card-padding"><%= theme.card_padding %>px</span>
+                  </div>
+                  <input type="range" name="card_padding" id="input-card-padding" min="12" max="56" value="<%= theme.card_padding %>"
+                    oninput="document.getElementById('val-card-padding').textContent = this.value + 'px'; syncAppearancePreview();"
+                    class="w-full accent-black cursor-pointer">
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-mono text-stone-600 mb-1">
+                    <span class="font-semibold">GIÃN CÁCH CÁC NÚT</span>
+                    <span id="val-card-gap"><%= theme.card_gap %>px</span>
+                  </div>
+                  <input type="range" name="card_gap" id="input-card-gap" min="4" max="32" value="<%= theme.card_gap %>"
+                    oninput="document.getElementById('val-card-gap').textContent = this.value + 'px'; syncAppearancePreview();"
+                    class="w-full accent-black cursor-pointer">
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-mono text-stone-600 mb-1">
+                    <span class="font-semibold">BO GÓC KHUNG</span>
+                    <span id="val-card-radius"><%= theme.card_radius %>px</span>
+                  </div>
+                  <input type="range" name="card_radius" id="input-card-radius" min="8" max="52" value="<%= theme.card_radius %>"
+                    oninput="document.getElementById('val-card-radius').textContent = this.value + 'px'; syncAppearancePreview();"
+                    class="w-full accent-black cursor-pointer">
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- PANEL 2: Background Toàn Trang -->
@@ -609,114 +662,236 @@
       </div>
     </div>
 
-    <!-- CỘT PHẢI: Khung mô phỏng điện thoại Live Preview (5 cột) -->
+    <!-- CỘT PHẢI: Live Preview Mobile & PC (5 cột) -->
+    <%
+      const previewSocials = links.filter(l => l.type === 'social' && l.is_active !== 0);
+      const previewCards = links.filter(l => l.type !== 'social' && l.is_active !== 0);
+
+      function renderPreviewProfileCard(isCompact) {
+    %>
+      <div class="preview-card-el w-full my-auto flex flex-col items-center text-center border shadow-xl transition-all duration-200"
+           data-compact="<%= isCompact ? '1' : '0' %>"
+           style="<%= theme.cardStyleCss %>">
+        <!-- Header giả lập -->
+        <div class="flex items-center justify-between w-full <%= isCompact ? 'mb-2 px-0.5' : 'mb-4 px-1' %>">
+          <div class="preview-pill <%= isCompact ? 'w-6 h-6 text-[10px]' : 'w-8 h-8 text-sm' %> rounded-full border flex items-center justify-center"
+               style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
+            ✻
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="preview-pill <%= isCompact ? 'h-6 px-2 text-[9px]' : 'h-8 px-2.5 text-[11px]' %> rounded-full flex items-center gap-1 border font-mono"
+                  style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
+              <span>👁</span>
+              <span class="preview-views-count-el"><%= user.views || 0 %></span>
+            </span>
+            <span class="preview-pill <%= isCompact ? 'w-6 h-6 text-[10px]' : 'w-8 h-8 text-xs' %> rounded-full flex items-center justify-center border"
+                  style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
+              ↑
+            </span>
+          </div>
+        </div>
+
+        <!-- Avatar -->
+        <img src="<%= user.avatar_url %>" alt="avatar"
+             onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=<%= user.username %>'"
+             class="<%= isCompact ? 'w-[72px] h-[72px]' : 'w-24 h-24' %> rounded-full border-2 border-white/80 object-cover mt-1 shadow-sm bg-white">
+        <h4 class="font-bold <%= isCompact ? 'text-sm mt-2' : 'text-xl mt-3.5' %> font-mono" style="color: inherit;"><%= user.username %></h4>
+        <p class="preview-bio-el <%= isCompact ? 'text-[11px] mb-2 px-1' : 'text-xs mt-1 mb-2 px-4' %> font-mono leading-relaxed" style="color: <%= theme.mutedTextColor %>;"><%= user.bio %></p>
+
+        <!-- Hàng Icon MXH mô phỏng -->
+        <% if (previewSocials.length > 0) { %>
+          <div class="flex items-center justify-center flex-wrap <%= isCompact ? 'gap-2 my-2' : 'gap-3.5 my-4' %>">
+            <% previewSocials.forEach(item => { %>
+              <div class="preview-social <%= isCompact ? 'w-7 h-7' : 'w-9 h-9' %> rounded-full flex items-center justify-center shadow-xs border"
+                   style="background: <%= theme.socialBg %>; color: <%= theme.socialColor %>; border-color: <%= theme.itemBorder %>;">
+                <%- getIconSvg(item.icon, item.url, isCompact ? 'w-3.5 h-3.5' : 'w-4 h-4') %>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+
+        <!-- Thẻ nút mô phỏng -->
+        <div class="preview-links-list-el w-full mt-2 flex flex-col" style="gap: <%= theme.card_gap %>px;">
+          <% if (previewCards.length === 0 && previewSocials.length === 0) { %>
+            <div class="text-xs italic py-4 opacity-60">Các liên kết của bạn sẽ hiển thị ở đây</div>
+          <% } %>
+
+          <% previewCards.forEach(link => { %>
+            <div class="preview-link-item w-full <%= isCompact ? 'py-2 px-3' : 'py-3.5 px-5' %> rounded-full shadow-2xs flex items-center justify-between border"
+                 style="background: <%= theme.itemBg %>; border-color: <%= theme.itemBorder %>;">
+              <div class="<%= isCompact ? 'w-4' : 'w-6' %> flex-shrink-0" style="color: inherit;">
+                <% if (link.icon && link.icon !== 'custom') { %>
+                  <%- getIconSvg(link.icon, link.url, isCompact ? 'w-3 h-3' : 'w-4 h-4') %>
+                <% } %>
+              </div>
+              <div class="text-center flex-1 min-w-0 px-1">
+                <div class="<%= isCompact ? 'text-xs' : 'text-sm' %> font-mono font-bold truncate" style="color: inherit;"><%= link.title %></div>
+                <% if (link.subtitle) { %>
+                  <div class="preview-muted <%= isCompact ? 'text-[9px]' : 'text-[11px]' %> font-mono truncate" style="color: <%= theme.mutedTextColor %>;"><%= link.subtitle %></div>
+                <% } %>
+              </div>
+              <div class="preview-muted <%= isCompact ? 'w-4 text-[10px]' : 'w-6 text-xs' %> text-right flex-shrink-0" style="color: <%= theme.mutedTextColor %>;">⋮</div>
+            </div>
+          <% }) %>
+        </div>
+
+        <div class="preview-muted <%= isCompact ? 'mt-5 pt-2 text-[10px]' : 'mt-8 mb-1 text-xs' %> font-mono" style="color: <%= theme.mutedTextColor %>;">
+          BioLink by <%= user.username %>
+        </div>
+      </div>
+    <% } %>
+
     <div class="lg:col-span-5 flex flex-col items-center">
-      <div class="sticky top-20">
-        <div class="w-[330px] h-[650px] bg-black rounded-[48px] p-3 shadow-2xl border-4 border-neutral-800 flex flex-col">
-          <!-- Màn hình nền điện thoại (Page Background Preview) -->
-          <div id="preview-screen" class="relative w-full h-full rounded-[38px] overflow-hidden flex flex-col" style="<%= theme.pageBgCss %>">
-            <!-- Ảnh nền + Blur + Overlay -->
-            <div id="preview-bg-image"
-                 class="absolute inset-0 bg-cover bg-center transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+      <div class="sticky top-20 w-full flex flex-col items-center">
+        <!-- Thanh chuyển đổi Mobile / PC Preview -->
+        <div class="flex items-center justify-between gap-2 w-full max-w-[440px] mb-3 bg-white/90 backdrop-blur p-1.5 rounded-2xl border border-stone-200 shadow-xs">
+          <div class="flex items-center gap-1 flex-1">
+            <button type="button" id="preview-btn-mobile" onclick="switchPreviewDevice('mobile')"
+              class="flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-semibold bg-black text-white shadow-xs transition cursor-pointer">
+              📱 Mobile
+            </button>
+            <button type="button" id="preview-btn-pc" onclick="switchPreviewDevice('pc')"
+              class="flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer">
+              🖥️ PC (Desktop)
+            </button>
+          </div>
+          <button type="button" onclick="openPcPreviewModal()" title="Mở xem trước PC cỡ lớn"
+            class="py-1.5 px-3 rounded-xl text-xs font-mono font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 transition cursor-pointer shrink-0">
+            🔍 Phóng to
+          </button>
+        </div>
+
+        <!-- 1. MOBILE PREVIEW -->
+        <div id="preview-mobile-wrap" class="w-[330px] h-[650px] bg-black rounded-[48px] p-3 shadow-2xl border-4 border-neutral-800 flex flex-col">
+          <div class="preview-screen-el relative w-full h-full rounded-[38px] overflow-hidden flex flex-col" style="<%= theme.pageBgCss %>">
+            <div class="preview-bg-image-el absolute inset-0 bg-cover bg-center transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
                  style="<%= theme.bg_type === 'image' && theme.bg_image_url ? `background-image: url('${theme.bg_image_url}'); filter: blur(${theme.bg_blur}px); transform: scale(1.08);` : '' %>">
             </div>
-            <div id="preview-bg-overlay"
-                 class="absolute inset-0 transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+            <div class="preview-bg-overlay-el absolute inset-0 transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
                  style="background-color: rgba(0,0,0,<%= (theme.bg_overlay / 100).toFixed(2) %>);">
             </div>
 
-            <!-- Nội dung cuộn bên trong màn hình -->
             <div class="relative z-10 w-full h-full overflow-y-auto p-3.5 flex flex-col">
-              <!-- Mini Music Pill Preview (Top-left) -->
-              <div id="preview-music-pill" class="<%= theme.music_url ? 'flex' : 'hidden' %> items-center gap-1.5 self-start mb-2.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[10px] font-mono max-w-full shadow">
+              <div class="preview-music-pill-el <%= theme.music_url ? 'flex' : 'hidden' %> items-center gap-1.5 self-start mb-2.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/15 text-white text-[10px] font-mono max-w-full shadow">
                 <span>🔊</span>
                 <div class="w-10 h-1 bg-white/30 rounded-full overflow-hidden shrink-0">
-                  <div id="preview-music-bar" class="h-full bg-white rounded-full" style="width: <%= theme.music_volume %>%"></div>
+                  <div class="preview-music-bar-el h-full bg-white rounded-full" style="width: <%= theme.music_volume %>%"></div>
                 </div>
-                <span id="preview-music-title" class="truncate max-w-[120px]"><%= theme.music_title || 'Background Music' %></span>
+                <span class="preview-music-title-el truncate max-w-[120px]"><%= theme.music_title || 'Background Music' %></span>
               </div>
 
-              <!-- Khung Card Profile Preview -->
-              <div id="preview-card" class="w-full my-auto rounded-[28px] p-4 flex flex-col items-center text-center border shadow-xl transition-all duration-200" style="<%= theme.cardStyleCss %>">
-                <!-- Header điện thoại giả lập -->
-                <div class="flex items-center justify-between w-full mb-2 px-0.5">
-                  <div class="preview-pill w-6 h-6 rounded-full border flex items-center justify-center text-[10px]"
-                       style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
-                    ✻
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="preview-pill h-6 px-2 rounded-full flex items-center gap-1 border text-[9px] font-mono"
-                          style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
-                      <span>👁</span>
-                      <span id="preview-views-count"><%= user.views || 0 %></span>
-                    </span>
-                    <span class="preview-pill w-6 h-6 rounded-full flex items-center justify-center border text-[10px]"
-                          style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
-                      ↑
-                    </span>
-                  </div>
+              <% renderPreviewProfileCard(true); %>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. PC (DESKTOP) PREVIEW INLINE -->
+        <div id="preview-pc-wrap" class="hidden w-full max-w-[440px] bg-neutral-900 rounded-2xl shadow-2xl border border-neutral-700 overflow-hidden">
+          <!-- Thanh trình duyệt PC giả lập -->
+          <div class="bg-neutral-800 px-3 py-2 flex items-center gap-2 border-b border-neutral-700">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-400/90"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400/90"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/90"></span>
+            </div>
+            <div class="flex-1 bg-neutral-900/90 text-neutral-300 text-[10px] font-mono px-2.5 py-1 rounded-md truncate border border-neutral-700">
+              biolink.local/<%= user.username %>
+            </div>
+            <span class="text-[10px] font-mono text-neutral-400 shrink-0">1280px</span>
+          </div>
+
+          <!-- Viewport tỉ lệ 16:10 được scale từ 1280x800 -->
+          <div id="preview-pc-stage" class="relative w-full aspect-[16/10] overflow-hidden bg-stone-900">
+            <div id="preview-pc-canvas"
+                 class="preview-screen-el origin-top-left relative flex items-center justify-center p-8 overflow-y-auto"
+                 style="width: 1280px; height: 800px; <%= theme.pageBgCss %>">
+              <div class="preview-bg-image-el absolute inset-0 bg-cover bg-center transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+                   style="<%= theme.bg_type === 'image' && theme.bg_image_url ? `background-image: url('${theme.bg_image_url}'); filter: blur(${theme.bg_blur}px); transform: scale(1.08);` : '' %>">
+              </div>
+              <div class="preview-bg-overlay-el absolute inset-0 transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+                   style="background-color: rgba(0,0,0,<%= (theme.bg_overlay / 100).toFixed(2) %>);">
+              </div>
+
+              <!-- Music Pill Desktop -->
+              <div class="preview-music-pill-el <%= theme.music_url ? 'flex' : 'hidden' %> items-center gap-2.5 absolute top-5 left-5 z-20 px-3.5 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs font-mono shadow-xl">
+                <span>🔊</span>
+                <div class="w-20 h-1 bg-white/30 rounded-full overflow-hidden shrink-0">
+                  <div class="preview-music-bar-el h-full bg-white rounded-full" style="width: <%= theme.music_volume %>%"></div>
                 </div>
+                <span class="preview-music-title-el truncate max-w-[160px]"><%= theme.music_title || 'Background Music' %></span>
+              </div>
 
-                <!-- Avatar -->
-                <img src="<%= user.avatar_url %>" alt="avatar"
-                     onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=<%= user.username %>'"
-                     class="w-18 h-18 w-[72px] h-[72px] rounded-full border-2 border-white/80 object-cover mt-1 shadow-sm bg-white">
-                <h4 class="font-bold text-sm font-mono mt-2" style="color: inherit;"><%= user.username %></h4>
-                <p id="preview-bio" class="text-[11px] font-mono mb-2 px-1 leading-relaxed" style="color: <%= theme.mutedTextColor %>;"><%= user.bio %></p>
+              <div class="relative z-10 w-full flex justify-center my-auto">
+                <% renderPreviewProfileCard(false); %>
+              </div>
 
-                <%
-                  const previewSocials = links.filter(l => l.type === 'social' && l.is_active !== 0);
-                  const previewCards = links.filter(l => l.type !== 'social' && l.is_active !== 0);
-                %>
-
-                <!-- Hàng Icon MXH mô phỏng -->
-                <% if (previewSocials.length > 0) { %>
-                  <div class="flex items-center justify-center flex-wrap gap-2 my-2">
-                    <% previewSocials.forEach(item => { %>
-                      <div class="preview-social w-7 h-7 rounded-full flex items-center justify-center shadow-xs border"
-                           style="background: <%= theme.socialBg %>; color: <%= theme.socialColor %>; border-color: <%= theme.itemBorder %>;">
-                        <%- getIconSvg(item.icon, item.url, 'w-3.5 h-3.5') %>
-                      </div>
-                    <% }) %>
-                  </div>
-                <% } %>
-
-                <!-- Thẻ nút mô phỏng -->
-                <div class="w-full space-y-2 mt-2">
-                  <% if (previewCards.length === 0 && previewSocials.length === 0) { %>
-                    <div class="text-[11px] italic py-4 opacity-60">Các liên kết của bạn sẽ hiển thị ở đây</div>
-                  <% } %>
-
-                  <% previewCards.forEach(link => { %>
-                    <div class="preview-link-item w-full py-2 px-3 rounded-full shadow-2xs flex items-center justify-between border"
-                         style="background: <%= theme.itemBg %>; border-color: <%= theme.itemBorder %>;">
-                      <div class="w-4 flex-shrink-0" style="color: inherit;">
-                        <% if (link.icon && link.icon !== 'custom') { %>
-                          <%- getIconSvg(link.icon, link.url, 'w-3 h-3') %>
-                        <% } %>
-                      </div>
-                      <div class="text-center flex-1 min-w-0 px-1">
-                        <div class="text-xs font-mono font-semibold truncate" style="color: inherit;"><%= link.title %></div>
-                        <% if (link.subtitle) { %>
-                          <div class="preview-muted text-[9px] font-mono truncate" style="color: <%= theme.mutedTextColor %>;"><%= link.subtitle %></div>
-                        <% } %>
-                      </div>
-                      <div class="preview-muted w-4 text-right text-[10px] flex-shrink-0" style="color: <%= theme.mutedTextColor %>;">⋮</div>
-                    </div>
-                  <% }) %>
+              <!-- QR Badge góc phải Desktop -->
+              <div class="absolute bottom-5 right-5 z-20 bg-white/90 backdrop-blur p-3 rounded-2xl shadow-xl border border-stone-200 flex flex-col items-center">
+                <div class="w-16 h-16 rounded-lg bg-stone-900/10 border border-stone-300 flex items-center justify-center text-[10px] font-mono text-stone-600">
+                  QR
                 </div>
-
-                <div class="preview-muted mt-5 pt-2 text-[10px] font-mono" style="color: <%= theme.mutedTextColor %>;">
-                  BioLink by <%= user.username %>
-                </div>
+                <span class="text-[10px] text-stone-600 mt-1.5 font-mono font-medium">Quét mã QR</span>
               </div>
             </div>
           </div>
         </div>
-        <p class="text-center text-xs text-stone-500 mt-3 font-mono font-medium">📱 Live Mobile Preview</p>
+
+        <p id="preview-caption" class="text-center text-xs text-stone-500 mt-3 font-mono font-medium">
+          📱 Live Mobile Preview • Độ rộng khung PC: <span id="preview-width-caption"><%= theme.card_width %>px</span>
+        </p>
       </div>
     </div>
   </main>
+
+  <!-- Modal Phóng to PC Desktop Preview -->
+  <div id="pc-preview-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs hidden items-center justify-center p-4" onclick="if(event.target === this) closePcPreviewModal()">
+    <div class="w-full max-w-6xl h-[88vh] bg-neutral-900 rounded-3xl shadow-2xl border border-neutral-700 overflow-hidden flex flex-col">
+      <div class="bg-neutral-800 px-4 py-2.5 flex items-center justify-between gap-3 border-b border-neutral-700">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full bg-red-400"></span>
+          <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+          <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+          <span class="ml-2 text-xs font-mono text-neutral-300">🖥️ PC Desktop Preview — /<%= user.username %></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="pc-modal-size-badge" class="text-[11px] font-mono text-neutral-300 bg-neutral-900 px-2.5 py-1 rounded-lg border border-neutral-700">
+            Rộng: <%= theme.card_width %>px • Lề: <%= theme.card_padding %>px • Giãn: <%= theme.card_gap %>px
+          </span>
+          <button type="button" onclick="closePcPreviewModal()" class="w-8 h-8 rounded-full bg-neutral-700 hover:bg-neutral-600 text-white flex items-center justify-center text-sm cursor-pointer transition">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-screen-el relative flex-1 overflow-y-auto flex items-center justify-center p-8" style="<%= theme.pageBgCss %>">
+        <div class="preview-bg-image-el fixed-bg absolute inset-0 bg-cover bg-center transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+             style="<%= theme.bg_type === 'image' && theme.bg_image_url ? `background-image: url('${theme.bg_image_url}'); filter: blur(${theme.bg_blur}px); transform: scale(1.08);` : '' %>">
+        </div>
+        <div class="preview-bg-overlay-el absolute inset-0 transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+             style="background-color: rgba(0,0,0,<%= (theme.bg_overlay / 100).toFixed(2) %>);">
+        </div>
+
+        <div class="preview-music-pill-el <%= theme.music_url ? 'flex' : 'hidden' %> items-center gap-2.5 absolute top-5 left-5 z-20 px-3.5 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs font-mono shadow-xl">
+          <span>🔊</span>
+          <div class="w-20 h-1 bg-white/30 rounded-full overflow-hidden shrink-0">
+            <div class="preview-music-bar-el h-full bg-white rounded-full" style="width: <%= theme.music_volume %>%"></div>
+          </div>
+          <span class="preview-music-title-el truncate max-w-[180px]"><%= theme.music_title || 'Background Music' %></span>
+        </div>
+
+        <div class="relative z-10 w-full flex justify-center my-auto">
+          <% renderPreviewProfileCard(false); %>
+        </div>
+
+        <div class="hidden md:flex flex-col items-center absolute bottom-5 right-5 z-20 bg-white/90 backdrop-blur p-3 rounded-2xl shadow-xl border border-stone-200">
+          <div class="w-16 h-16 rounded-lg bg-stone-900/10 border border-stone-300 flex items-center justify-center text-[10px] font-mono text-stone-600">
+            QR
+          </div>
+          <span class="text-[10px] text-stone-600 mt-1.5 font-mono font-medium">Quét mã trên điện thoại</span>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal Chỉnh Sửa Liên Kết -->
   <div id="edit-link-modal" class="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs hidden items-center justify-center p-4" onclick="if(event.target === this) closeEditLinkModal()">
@@ -1013,6 +1188,67 @@
       syncAppearancePreview();
     }
 
+    let currentPreviewDevice = 'mobile';
+
+    function updatePcPreviewScale() {
+      const stage = document.getElementById('preview-pc-stage');
+      const canvas = document.getElementById('preview-pc-canvas');
+      if (!stage || !canvas || stage.offsetParent === null) return;
+      const scale = stage.clientWidth / 1280;
+      canvas.style.transform = `scale(${scale})`;
+    }
+
+    function switchPreviewDevice(device) {
+      currentPreviewDevice = device === 'pc' ? 'pc' : 'mobile';
+      const mobileWrap = document.getElementById('preview-mobile-wrap');
+      const pcWrap = document.getElementById('preview-pc-wrap');
+      const btnMobile = document.getElementById('preview-btn-mobile');
+      const btnPc = document.getElementById('preview-btn-pc');
+      const caption = document.getElementById('preview-caption');
+      const cardWidth = document.getElementById('input-card-width').value || '448';
+
+      if (currentPreviewDevice === 'pc') {
+        mobileWrap.classList.add('hidden');
+        pcWrap.classList.remove('hidden');
+        btnPc.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-semibold bg-black text-white shadow-xs transition cursor-pointer';
+        btnMobile.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer';
+        caption.innerHTML = `🖥️ Live PC Preview (1280px) • Độ rộng khung: <span id="preview-width-caption">${cardWidth}px</span>`;
+        requestAnimationFrame(updatePcPreviewScale);
+      } else {
+        pcWrap.classList.add('hidden');
+        mobileWrap.classList.remove('hidden');
+        btnMobile.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-semibold bg-black text-white shadow-xs transition cursor-pointer';
+        btnPc.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-mono font-semibold text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition cursor-pointer';
+        caption.innerHTML = `📱 Live Mobile Preview • Độ rộng khung PC: <span id="preview-width-caption">${cardWidth}px</span>`;
+      }
+    }
+
+    function openPcPreviewModal() {
+      const modal = document.getElementById('pc-preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePcPreviewModal() {
+      const modal = document.getElementById('pc-preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function resetCardSpacing() {
+      document.getElementById('input-card-width').value = 448;
+      document.getElementById('val-card-width').textContent = '448px';
+      document.getElementById('input-card-padding').value = 24;
+      document.getElementById('val-card-padding').textContent = '24px';
+      document.getElementById('input-card-gap').value = 12;
+      document.getElementById('val-card-gap').textContent = '12px';
+      document.getElementById('input-card-radius').value = 38;
+      document.getElementById('val-card-radius').textContent = '38px';
+      syncAppearancePreview();
+    }
+
+    window.addEventListener('resize', updatePcPreviewScale);
+
     function syncAppearancePreview() {
       const bgType = document.querySelector('input[name="bg_type"]:checked')?.value || 'color';
       const bgColor = document.getElementById('input-bg-color').value || '#c2b6a6';
@@ -1028,6 +1264,10 @@
       const cardAngle = parseInt(document.getElementById('input-card-angle').value || '180', 10);
       const cardOpacity = parseInt(document.getElementById('input-card-opacity').value || '100', 10);
       const cardBlur = parseInt(document.getElementById('input-card-blur').value || '12', 10);
+      const cardWidth = parseInt(document.getElementById('input-card-width').value || '448', 10);
+      const cardPadding = parseInt(document.getElementById('input-card-padding').value || '24', 10);
+      const cardGap = parseInt(document.getElementById('input-card-gap').value || '12', 10);
+      const cardRadius = parseInt(document.getElementById('input-card-radius').value || '38', 10);
       const textColor = document.getElementById('input-text-color').value || '#1c1917';
 
       const musicUrl = document.getElementById('input-music-url').value.trim();
@@ -1041,42 +1281,64 @@
       document.getElementById('bg-gradient-angle-wrap').classList.toggle('hidden', bgType !== 'gradient');
       document.getElementById('bg-image-wrap').classList.toggle('hidden', bgType !== 'image');
 
-      // Cập nhật màn hình nền
-      const previewScreen = document.getElementById('preview-screen');
-      const previewBgImg = document.getElementById('preview-bg-image');
-      const previewBgOverlay = document.getElementById('preview-bg-overlay');
-
-      if (bgType === 'gradient') {
-        previewScreen.style.background = `linear-gradient(${bgAngle}deg, ${bgColor}, ${bgEnd})`;
-        previewBgImg.classList.add('hidden');
-        previewBgOverlay.classList.add('hidden');
-      } else if (bgType === 'image' && bgImg) {
-        previewScreen.style.background = bgColor;
-        previewBgImg.style.backgroundImage = `url('${bgImg.replace(/['"()]/g, '')}')`;
-        previewBgImg.style.filter = `blur(${bgBlur}px)`;
-        previewBgImg.style.transform = 'scale(1.08)';
-        previewBgImg.classList.remove('hidden');
-        previewBgOverlay.style.backgroundColor = `rgba(0,0,0,${(bgOverlay / 100).toFixed(2)})`;
-        previewBgOverlay.classList.remove('hidden');
-      } else {
-        previewScreen.style.background = bgColor;
-        previewBgImg.classList.add('hidden');
-        previewBgOverlay.classList.add('hidden');
+      // Cập nhật nhãn kích thước trên Preview
+      const widthCaption = document.getElementById('preview-width-caption');
+      if (widthCaption) widthCaption.textContent = cardWidth + 'px';
+      const modalBadge = document.getElementById('pc-modal-size-badge');
+      if (modalBadge) {
+        modalBadge.textContent = `Rộng: ${cardWidth}px • Lề: ${cardPadding}px • Giãn: ${cardGap}px`;
       }
 
-      // Cập nhật Card Khung
-      const previewCard = document.getElementById('preview-card');
+      // Cập nhật màn hình nền (Mobile + PC + Modal)
+      document.querySelectorAll('.preview-screen-el').forEach(screen => {
+        if (bgType === 'gradient') {
+          screen.style.background = `linear-gradient(${bgAngle}deg, ${bgColor}, ${bgEnd})`;
+        } else {
+          screen.style.background = bgColor;
+        }
+      });
+
+      document.querySelectorAll('.preview-bg-image-el').forEach(bgEl => {
+        if (bgType === 'image' && bgImg) {
+          bgEl.style.backgroundImage = `url('${bgImg.replace(/['"()]/g, '')}')`;
+          bgEl.style.filter = `blur(${bgBlur}px)`;
+          bgEl.style.transform = 'scale(1.08)';
+          bgEl.classList.remove('hidden');
+        } else {
+          bgEl.classList.add('hidden');
+        }
+      });
+
+      document.querySelectorAll('.preview-bg-overlay-el').forEach(ovEl => {
+        if (bgType === 'image' && bgImg) {
+          ovEl.style.backgroundColor = `rgba(0,0,0,${(bgOverlay / 100).toFixed(2)})`;
+          ovEl.classList.remove('hidden');
+        } else {
+          ovEl.classList.add('hidden');
+        }
+      });
+
+      // Cập nhật Card Khung (Màu + Độ giãn)
       const primaryRgba = hexToRgbaJs(cardColor, cardOpacity);
       const accentRgba = hexToRgbaJs(cardEnd, cardOpacity);
       const lightText = isLightColorJs(textColor);
 
-      previewCard.style.background = cardType === 'gradient'
-        ? `linear-gradient(${cardAngle}deg, ${primaryRgba}, ${accentRgba})`
-        : primaryRgba;
-      previewCard.style.color = textColor;
-      previewCard.style.backdropFilter = `blur(${cardBlur}px)`;
-      previewCard.style.webkitBackdropFilter = `blur(${cardBlur}px)`;
-      previewCard.style.borderColor = lightText ? 'rgba(255,255,255,0.16)' : 'rgba(28,25,23,0.14)';
+      document.querySelectorAll('.preview-card-el').forEach(card => {
+        card.style.background = cardType === 'gradient'
+          ? `linear-gradient(${cardAngle}deg, ${primaryRgba}, ${accentRgba})`
+          : primaryRgba;
+        card.style.color = textColor;
+        card.style.backdropFilter = `blur(${cardBlur}px)`;
+        card.style.webkitBackdropFilter = `blur(${cardBlur}px)`;
+        card.style.borderColor = lightText ? 'rgba(255,255,255,0.16)' : 'rgba(28,25,23,0.14)';
+        card.style.maxWidth = cardWidth + 'px';
+        card.style.padding = cardPadding + 'px';
+        card.style.borderRadius = cardRadius + 'px';
+      });
+
+      document.querySelectorAll('.preview-links-list-el').forEach(listEl => {
+        listEl.style.gap = cardGap + 'px';
+      });
 
       const mutedColor = lightText ? 'rgba(255,255,255,0.72)' : 'rgba(28,25,23,0.68)';
       const itemBg = lightText ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
@@ -1085,7 +1347,7 @@
       const socialColor = lightText ? textColor : '#ffffff';
       const pillBg = lightText ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.78)';
 
-      document.getElementById('preview-bio').style.color = mutedColor;
+      document.querySelectorAll('.preview-bio-el').forEach(el => { el.style.color = mutedColor; });
       document.querySelectorAll('.preview-muted').forEach(el => { el.style.color = mutedColor; });
       document.querySelectorAll('.preview-link-item').forEach(el => {
         el.style.background = itemBg;
@@ -1103,16 +1365,21 @@
       });
 
       // Cập nhật Mini Music Pill
-      const previewMusicPill = document.getElementById('preview-music-pill');
-      if (musicUrl) {
-        previewMusicPill.classList.remove('hidden');
-        previewMusicPill.classList.add('flex');
-        document.getElementById('preview-music-title').textContent = musicTitle || 'Background Music';
-        document.getElementById('preview-music-bar').style.width = musicVol + '%';
-      } else {
-        previewMusicPill.classList.add('hidden');
-        previewMusicPill.classList.remove('flex');
-      }
+      document.querySelectorAll('.preview-music-pill-el').forEach(pill => {
+        if (musicUrl) {
+          pill.classList.remove('hidden');
+          pill.classList.add('flex');
+        } else {
+          pill.classList.add('hidden');
+          pill.classList.remove('flex');
+        }
+      });
+      document.querySelectorAll('.preview-music-title-el').forEach(el => {
+        el.textContent = musicTitle || 'Background Music';
+      });
+      document.querySelectorAll('.preview-music-bar-el').forEach(el => {
+        el.style.width = musicVol + '%';
+      });
     }
 
     // Lưu giao diện bằng fetch để mượt mà không mất vị trí cuộn
@@ -1138,6 +1405,10 @@
         card_gradient_angle: document.getElementById('input-card-angle').value,
         card_opacity: document.getElementById('input-card-opacity').value,
         card_blur: document.getElementById('input-card-blur').value,
+        card_width: document.getElementById('input-card-width').value,
+        card_padding: document.getElementById('input-card-padding').value,
+        card_gap: document.getElementById('input-card-gap').value,
+        card_radius: document.getElementById('input-card-radius').value,
         text_color: document.getElementById('input-text-color').value,
         music_url: document.getElementById('input-music-url').value,
         music_title: document.getElementById('input-music-title').value,
@@ -1242,7 +1513,10 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeEditLinkModal();
+      if (e.key === 'Escape') {
+        closeEditLinkModal();
+        closePcPreviewModal();
+      }
     });
 
     document.getElementById('edit-link-form').addEventListener('submit', async (e) => {

@@ -12,6 +12,10 @@ export const DEFAULT_APPEARANCE = {
   card_gradient_angle: 180,
   card_opacity: 100,
   card_blur: 12,
+  card_width: 448,
+  card_padding: 24,
+  card_gap: 12,
+  card_radius: 38,
   text_color: '#1c1917',
   music_url: '',
   music_title: '',
@@ -175,6 +179,10 @@ export function sanitizeAppearanceInput(body = {}) {
     card_gradient_angle: clampInt(body.card_gradient_angle, 0, 360, DEFAULT_APPEARANCE.card_gradient_angle),
     card_opacity: clampInt(body.card_opacity, 15, 100, DEFAULT_APPEARANCE.card_opacity),
     card_blur: clampInt(body.card_blur, 0, 24, DEFAULT_APPEARANCE.card_blur),
+    card_width: clampInt(body.card_width, 320, 720, DEFAULT_APPEARANCE.card_width),
+    card_padding: clampInt(body.card_padding, 12, 56, DEFAULT_APPEARANCE.card_padding),
+    card_gap: clampInt(body.card_gap, 4, 32, DEFAULT_APPEARANCE.card_gap),
+    card_radius: clampInt(body.card_radius, 8, 52, DEFAULT_APPEARANCE.card_radius),
     text_color: sanitizeHex(body.text_color, DEFAULT_APPEARANCE.text_color),
     music_url: sanitizeHttpUrl(body.music_url),
     music_title: typeof body.music_title === 'string' ? body.music_title.trim().slice(0, 60) : '',
@@ -241,6 +249,10 @@ export function buildThemeConfig(user = {}) {
     card_gradient_angle: clampInt(user.card_gradient_angle, 0, 360, DEFAULT_APPEARANCE.card_gradient_angle),
     card_opacity: clampInt(user.card_opacity, 15, 100, DEFAULT_APPEARANCE.card_opacity),
     card_blur: clampInt(user.card_blur, 0, 24, DEFAULT_APPEARANCE.card_blur),
+    card_width: clampInt(user.card_width, 320, 720, DEFAULT_APPEARANCE.card_width),
+    card_padding: clampInt(user.card_padding, 12, 56, DEFAULT_APPEARANCE.card_padding),
+    card_gap: clampInt(user.card_gap, 4, 32, DEFAULT_APPEARANCE.card_gap),
+    card_radius: clampInt(user.card_radius, 8, 52, DEFAULT_APPEARANCE.card_radius),
     text_color: sanitizeHex(user.text_color, DEFAULT_APPEARANCE.text_color),
     music_url: sanitizeHttpUrl(user.music_url || ''),
     music_title: typeof user.music_title === 'string' ? user.music_title.trim() : '',
@@ -267,7 +279,10 @@ export function buildThemeConfig(user = {}) {
     `color: ${raw.text_color}`,
     `backdrop-filter: blur(${raw.card_blur}px)`,
     `-webkit-backdrop-filter: blur(${raw.card_blur}px)`,
-    `border-color: ${lightText ? 'rgba(255, 255, 255, 0.16)' : 'rgba(28, 25, 23, 0.14)'}`
+    `border-color: ${lightText ? 'rgba(255, 255, 255, 0.16)' : 'rgba(28, 25, 23, 0.14)'}`,
+    `max-width: ${raw.card_width}px`,
+    `padding: ${raw.card_padding}px`,
+    `border-radius: ${raw.card_radius}px`
   ].join('; ');
 
   const youtubeId = extractYouTubeId(raw.music_url);

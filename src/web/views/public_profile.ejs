@@ -102,7 +102,7 @@
   <% } %>
 
   <!-- Khung Profile Card (Gradient / Glassmorphism) -->
-  <div class="relative z-10 w-full max-w-md rounded-[38px] p-6 shadow-2xl border flex flex-col items-center my-12 md:my-6 transition-all"
+  <div class="relative z-10 w-full shadow-2xl border flex flex-col items-center my-12 md:my-6 transition-all"
        style="<%= theme.cardStyleCss %>">
     
     <!-- Top Header Bar (Biểu tượng bên trái, nút Chia sẻ bên phải) -->
@@ -165,7 +165,7 @@
     <% } %>
 
     <!-- Danh sách Thẻ Liên Kết (Cards) -->
-    <div class="w-full mt-2 flex flex-col gap-3">
+    <div class="w-full mt-2 flex flex-col" style="gap: <%= theme.card_gap %>px;">
       <% if (customLinks.length === 0 && socialLinks.length === 0) { %>
         <p class="text-xs font-mono py-6 text-center" style="color: <%= theme.mutedTextColor %>;">Chưa có liên kết nào được chia sẻ.</p>
       <% } %>
