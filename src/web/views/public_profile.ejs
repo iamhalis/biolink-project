@@ -6,17 +6,115 @@
   <title><%= user.username %> | Bio-Link</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    .link-card-item {
+      background: <%= theme.itemBg %>;
+      border-color: <%= theme.itemBorder %>;
+    }
+    .link-card-item:hover {
+      background: <%= theme.itemHoverBg %>;
+    }
+    input[type="range"].music-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.28);
+      outline: none;
+    }
+    input[type="range"].music-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+    }
+    input[type="range"].music-slider::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 9999px;
+      background: #ffffff;
+      cursor: pointer;
+    }
+  </style>
 </head>
-<body class="bg-[#c2b6a6] min-h-screen flex items-center justify-center p-4">
-  <div class="bg-[#faecd9] w-full max-w-md rounded-[38px] p-6 shadow-2xl relative border border-stone-300 flex flex-col items-center">
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden" style="<%= theme.pageBgCss %>">
+
+  <!-- Background Image / GIF Layer -->
+  <% if (theme.bg_type === 'image' && theme.bg_image_url) { %>
+    <div class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+      <div class="w-full h-full bg-cover bg-center"
+           style="background-image: url('<%= theme.bg_image_url %>'); filter: blur(<%= theme.bg_blur %>px); transform: scale(1.08);"></div>
+      <div class="absolute inset-0" style="background-color: rgba(0, 0, 0, <%= (theme.bg_overlay / 100).toFixed(2) %>);"></div>
+    </div>
+  <% } %>
+
+  <!-- Splash Overlay "Click to enter" (khi bật nhạc nền) -->
+  <% if (theme.musicType !== 'none' && theme.music_splash) { %>
+    <div id="enter-overlay"
+         onclick="enterProfile()"
+         class="fixed inset-0 z-50 bg-black/80 backdrop-blur-xl flex flex-col items-center justify-center cursor-pointer select-none transition-opacity duration-500">
+      <div class="text-white font-mono text-base sm:text-lg font-semibold tracking-wide animate-pulse">
+        click to enter...
+      </div>
+      <% if (theme.music_title) { %>
+        <div class="text-white/55 font-mono text-xs mt-2">
+          ♪ <%= theme.music_title %>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+
+  <!-- Thanh điều khiển Nhạc nền góc trên bên trái (giống Guns.lol / Discord) -->
+  <% if (theme.musicType !== 'none') { %>
+    <div class="fixed top-4 left-4 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white shadow-xl max-w-[calc(100vw-2rem)]">
+      <button type="button" id="music-toggle-btn" onclick="toggleMusicPlay()" title="Phát / Tạm dừng nhạc"
+              class="flex items-center justify-center w-5 h-5 text-white hover:scale-110 transition cursor-pointer shrink-0">
+        <!-- Speaker Icon -->
+        <svg id="icon-sound-on" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07l-1.41-1.41a3 3 0 000-4.24l1.41-1.42zm2.83-2.83a9 9 0 010 12.73l-1.41-1.41a7 7 0 000-9.9l1.41-1.42z"/>
+        </svg>
+        <svg id="icon-sound-off" class="w-4 h-4 hidden opacity-70" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M11 5L6 9H2v6h4l5 4V5zm9.71 4.29L19.3 7.88 16.5 10.67l-2.8-2.79-1.41 1.41 2.79 2.8-2.79 2.79 1.41 1.41 2.8-2.79 2.79 2.79 1.41-1.41-2.79-2.79 2.8-2.8z"/>
+        </svg>
+      </button>
+
+      <input type="range" id="music-volume-slider" min="0" max="100" value="<%= theme.music_volume %>"
+             oninput="setMusicVolume(this.value)"
+             class="music-slider w-20 sm:w-24 cursor-pointer">
+
+      <span id="music-status-title" class="text-xs font-mono text-white/90 truncate max-w-[140px] sm:max-w-[180px]">
+        <%= theme.music_title || 'Background Music' %>
+      </span>
+    </div>
+
+    <% if (theme.musicType === 'audio') { %>
+      <audio id="bg-audio" loop preload="auto" src="<%= theme.music_url %>"></audio>
+    <% } else if (theme.musicType === 'youtube') { %>
+      <div class="fixed -left-[9999px] -top-[9999px] w-px h-px overflow-hidden pointer-events-none">
+        <div id="yt-player"></div>
+      </div>
+    <% } %>
+  <% } %>
+
+  <!-- Khung Profile Card (Discord Gradient / Glassmorphism) -->
+  <div class="relative z-10 w-full max-w-md rounded-[38px] p-6 shadow-2xl border flex flex-col items-center my-12 md:my-6 transition-all"
+       style="<%= theme.cardStyleCss %>">
     
     <!-- Top Header Bar (Biểu tượng bên trái, nút Chia sẻ bên phải) -->
     <div class="flex items-center justify-between w-full mb-4 px-1">
-      <div class="w-8 h-8 rounded-full bg-white/70 border border-stone-300/60 flex items-center justify-center text-stone-800 text-sm shadow-sm select-none">
+      <div class="w-8 h-8 rounded-full border flex items-center justify-center text-sm shadow-sm select-none"
+           style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
         ✻
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="copyPageUrl()" title="Chia sẻ trang" class="w-8 h-8 rounded-full bg-white hover:bg-stone-50 text-stone-800 flex items-center justify-center shadow-sm border border-stone-300/70 transition cursor-pointer">
+        <button onclick="copyPageUrl()" title="Chia sẻ trang"
+                class="w-8 h-8 rounded-full flex items-center justify-center shadow-sm border transition hover:scale-105 cursor-pointer"
+                style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
           </svg>
@@ -28,29 +126,29 @@
     <div class="relative mt-2">
       <img src="<%= user.avatar_url %>" alt="<%= user.username %>" 
            onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=<%= user.username %>'"
-           class="w-24 h-24 rounded-full border-2 border-white object-cover shadow-md bg-white">
+           class="w-24 h-24 rounded-full border-2 border-white/80 object-cover shadow-md bg-white">
     </div>
 
     <!-- Username & Bio -->
-    <h1 class="text-xl font-bold font-mono mt-3.5 text-stone-900 tracking-tight">
+    <h1 class="text-xl font-bold font-mono mt-3.5 tracking-tight" style="color: inherit;">
       <%= user.username %>
     </h1>
-    <p class="text-xs text-stone-700 font-mono mt-1 px-4 leading-relaxed text-center">
+    <p class="text-xs font-mono mt-1 px-4 leading-relaxed text-center" style="color: <%= theme.mutedTextColor %>;">
       <%= user.bio %>
     </p>
 
     <% 
-      // Phân loại: Links hiển thị dạng icon MXH ở trên và Links hiển thị dạng Thẻ nút bên dưới
       const socialLinks = links.filter(l => l.type === 'social');
       const customLinks = links.filter(l => l.type !== 'social');
     %>
 
-    <!-- Hàng Icon Mạng Xã Hội (Facebook, TikTok, Discord...) -->
+    <!-- Hàng Icon Mạng Xã Hội -->
     <% if (socialLinks.length > 0) { %>
       <div class="flex items-center justify-center flex-wrap gap-3.5 my-4">
         <% socialLinks.forEach(item => { %>
           <a href="/click/<%= item.id %>" target="_blank" rel="noopener noreferrer" title="<%= item.title %>"
-             class="w-9 h-9 rounded-full bg-stone-900 text-[#faecd9] flex items-center justify-center hover:scale-110 hover:bg-black transition-all shadow-sm">
+             class="w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 transition-all shadow-sm border"
+             style="background: <%= theme.socialBg %>; color: <%= theme.socialColor %>; border-color: <%= theme.itemBorder %>;">
             <%- getIconSvg(item.icon, item.url, 'w-4 h-4') %>
           </a>
         <% }) %>
@@ -60,14 +158,14 @@
     <!-- Danh sách Thẻ Liên Kết (Cards) -->
     <div class="w-full mt-2 flex flex-col gap-3">
       <% if (customLinks.length === 0 && socialLinks.length === 0) { %>
-        <p class="text-xs text-stone-500 font-mono py-6 text-center">Chưa có liên kết nào được chia sẻ.</p>
+        <p class="text-xs font-mono py-6 text-center" style="color: <%= theme.mutedTextColor %>;">Chưa có liên kết nào được chia sẻ.</p>
       <% } %>
 
       <% customLinks.forEach(link => { %>
         <a href="/click/<%= link.id %>" target="_blank" rel="noopener noreferrer"
-           class="w-full bg-[#f1ddc7] hover:bg-[#ebd0b4] transition-all py-3.5 px-5 rounded-full shadow-sm flex items-center justify-between group border border-stone-300/60">
-          <!-- Icon bên trái (nếu có) hoặc để trống để cân bằng -->
-          <div class="w-6 flex items-center justify-start text-stone-800 flex-shrink-0">
+           class="link-card-item w-full transition-all py-3.5 px-5 rounded-full shadow-sm flex items-center justify-between group border">
+          <!-- Icon bên trái -->
+          <div class="w-6 flex items-center justify-start flex-shrink-0" style="color: inherit;">
             <% if (link.icon && link.icon !== 'custom') { %>
               <%- getIconSvg(link.icon, link.url, 'w-4 h-4') %>
             <% } %>
@@ -75,14 +173,14 @@
 
           <!-- Nội dung Tiêu đề & Mô tả phụ ở giữa -->
           <div class="text-center flex-1 min-w-0 px-2">
-            <div class="font-mono text-sm font-bold text-stone-900 truncate"><%= link.title %></div>
+            <div class="font-mono text-sm font-bold truncate" style="color: inherit;"><%= link.title %></div>
             <% if (link.subtitle) { %>
-              <div class="font-mono text-[11px] text-stone-600 truncate mt-0.5"><%= link.subtitle %></div>
+              <div class="font-mono text-[11px] truncate mt-0.5" style="color: <%= theme.mutedTextColor %>;"><%= link.subtitle %></div>
             <% } %>
           </div>
 
-          <!-- Nút 3 chấm bên phải (giống hệt ảnh mẫu) -->
-          <div class="w-6 text-right text-stone-400 group-hover:text-stone-700 transition flex-shrink-0">
+          <!-- Nút 3 chấm bên phải -->
+          <div class="w-6 text-right transition flex-shrink-0" style="color: <%= theme.mutedTextColor %>;">
             <svg class="w-4 h-4 inline-block" fill="currentColor" viewBox="0 0 24 24">
               <circle cx="12" cy="5" r="1.75"/>
               <circle cx="12" cy="12" r="1.75"/>
@@ -95,19 +193,21 @@
 
     <!-- Nút chân trang -->
     <div class="mt-8 mb-2 text-center">
-      <a href="/register" class="inline-block bg-white text-xs px-5 py-2.5 rounded-full font-semibold shadow-sm hover:bg-stone-50 transition border border-stone-200 text-stone-800">
+      <a href="/register"
+         class="inline-block text-xs px-5 py-2.5 rounded-full font-semibold shadow-sm transition border hover:scale-105"
+         style="background: <%= theme.pillBg %>; border-color: <%= theme.itemBorder %>; color: <%= theme.text_color %>;">
         ✨ Tạo Bio-link của riêng bạn
       </a>
     </div>
   </div>
 
-  <!-- QR Code góc màn hình desktop ("View on mobile") -->
-  <div class="hidden md:flex flex-col items-center fixed bottom-6 right-6 bg-white/90 backdrop-blur p-3.5 rounded-2xl shadow-xl border border-stone-200">
+  <!-- QR Code góc màn hình desktop -->
+  <div class="hidden md:flex flex-col items-center fixed bottom-6 right-6 z-20 bg-white/90 backdrop-blur p-3.5 rounded-2xl shadow-xl border border-stone-200">
     <div id="qrcode"></div>
     <span class="text-[11px] text-stone-600 mt-2 font-mono font-medium">Quét mã trên điện thoại</span>
   </div>
 
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-stone-900 text-white text-xs font-mono px-4 py-2 rounded-full opacity-0 pointer-events-none transition-all duration-300 shadow-lg">
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-white text-xs font-mono px-4 py-2 rounded-full opacity-0 pointer-events-none transition-all duration-300 shadow-lg">
     Đã sao chép liên kết trang!
   </div>
 
@@ -132,5 +232,152 @@
       console.error(e);
     }
   </script>
+
+  <% if (theme.musicType !== 'none') { %>
+    <script>
+      const MUSIC_TYPE = "<%= theme.musicType %>";
+      const INITIAL_VOL = <%= theme.music_volume %>;
+      const HAS_SPLASH = <%= theme.music_splash ? 'true' : 'false' %>;
+      let isPlaying = false;
+      let ytPlayer = null;
+      let ytReady = false;
+      let pendingStart = false;
+
+      function updateSoundIcon(active) {
+        const onIcon = document.getElementById('icon-sound-on');
+        const offIcon = document.getElementById('icon-sound-off');
+        if (!onIcon || !offIcon) return;
+        const vol = parseInt(document.getElementById('music-volume-slider')?.value || '50', 10);
+        if (active && vol > 0) {
+          onIcon.classList.remove('hidden');
+          offIcon.classList.add('hidden');
+        } else {
+          onIcon.classList.add('hidden');
+          offIcon.classList.remove('hidden');
+        }
+      }
+
+      function startMusic() {
+        if (MUSIC_TYPE === 'audio') {
+          const audio = document.getElementById('bg-audio');
+          if (!audio) return;
+          const vol = parseInt(document.getElementById('music-volume-slider')?.value || INITIAL_VOL, 10);
+          audio.volume = vol / 100;
+          audio.play().then(() => {
+            isPlaying = true;
+            updateSoundIcon(true);
+          }).catch(() => {
+            isPlaying = false;
+            updateSoundIcon(false);
+          });
+        } else if (MUSIC_TYPE === 'youtube') {
+          if (ytReady && ytPlayer) {
+            const vol = parseInt(document.getElementById('music-volume-slider')?.value || INITIAL_VOL, 10);
+            ytPlayer.setVolume(vol);
+            if (vol > 0) ytPlayer.unMute();
+            ytPlayer.playVideo();
+            isPlaying = true;
+            updateSoundIcon(true);
+          } else {
+            pendingStart = true;
+          }
+        }
+      }
+
+      function toggleMusicPlay() {
+        if (MUSIC_TYPE === 'audio') {
+          const audio = document.getElementById('bg-audio');
+          if (!audio) return;
+          if (audio.paused) {
+            startMusic();
+          } else {
+            audio.pause();
+            isPlaying = false;
+            updateSoundIcon(false);
+          }
+        } else if (MUSIC_TYPE === 'youtube' && ytReady && ytPlayer) {
+          if (isPlaying) {
+            ytPlayer.pauseVideo();
+            isPlaying = false;
+            updateSoundIcon(false);
+          } else {
+            startMusic();
+          }
+        }
+      }
+
+      function setMusicVolume(val) {
+        const vol = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+        if (MUSIC_TYPE === 'audio') {
+          const audio = document.getElementById('bg-audio');
+          if (audio) {
+            audio.volume = vol / 100;
+            if (vol > 0 && audio.paused && isPlaying) audio.play().catch(() => {});
+          }
+        } else if (MUSIC_TYPE === 'youtube' && ytReady && ytPlayer) {
+          ytPlayer.setVolume(vol);
+          if (vol === 0) ytPlayer.mute();
+          else ytPlayer.unMute();
+        }
+        updateSoundIcon(isPlaying && vol > 0);
+      }
+
+      function enterProfile() {
+        const overlay = document.getElementById('enter-overlay');
+        if (overlay) {
+          overlay.style.opacity = '0';
+          setTimeout(() => overlay.remove(), 450);
+        }
+        startMusic();
+      }
+
+      if (MUSIC_TYPE === 'youtube') {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(tag);
+
+        window.onYouTubeIframeAPIReady = function() {
+          ytPlayer = new YT.Player('yt-player', {
+            videoId: '<%= theme.youtubeId %>',
+            playerVars: {
+              autoplay: HAS_SPLASH ? 0 : 1,
+              loop: 1,
+              playlist: '<%= theme.youtubeId %>',
+              controls: 0,
+              disablekb: 1
+            },
+            events: {
+              onReady: function(event) {
+                ytReady = true;
+                event.target.setVolume(INITIAL_VOL);
+                if (pendingStart || !HAS_SPLASH) {
+                  startMusic();
+                }
+              },
+              onStateChange: function(event) {
+                if (event.data === YT.PlayerState.ENDED) {
+                  event.target.playVideo();
+                }
+              }
+            }
+          });
+        };
+      }
+
+      if (!HAS_SPLASH) {
+        // Thử tự phát nếu trình duyệt cho phép; nếu bị chặn thì phát ngay ở cú chạm/click đầu tiên
+        startMusic();
+        const unlockOnce = () => {
+          if (!isPlaying) startMusic();
+          document.removeEventListener('click', unlockOnce);
+          document.removeEventListener('touchstart', unlockOnce);
+        };
+        document.addEventListener('click', unlockOnce);
+        document.addEventListener('touchstart', unlockOnce);
+      } else {
+        updateSoundIcon(false);
+      }
+    </script>
+  <% } %>
 </body>
 </html>

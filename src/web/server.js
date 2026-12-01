@@ -15,8 +15,10 @@ import {
   getUserById,
   createUser,
   updateUserProfile,
+  updateUserAppearance,
   activateUserWithKey,
   createRedeemKey,
+  createRedeemKeys,
   checkKeyValidity,
   redeemKeyForExternalApp,
   getLinksByUserId,
@@ -26,6 +28,7 @@ import {
   incrementLinkClicks
 } from './db.js';
 import { getIconSvg, detectPlatform, SOCIAL_PRESETS } from './utils/icons.js';
+import { buildThemeConfig, sanitizeAppearanceInput, THEME_PRESETS } from './utils/theme.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,6 +50,8 @@ const app = express();
 app.locals.getIconSvg = getIconSvg;
 app.locals.detectPlatform = detectPlatform;
 app.locals.SOCIAL_PRESETS = SOCIAL_PRESETS;
+app.locals.THEME_PRESETS = THEME_PRESETS;
+app.locals.buildThemeConfig = buildThemeConfig;
 
 // Trust proxy (cần thiết cho Vercel & rate limiter)
 app.set('trust proxy', 1);
@@ -233,16 +238,57 @@ app.post('/api/redeem', authLimiter, authMiddleware, async (req, res) => {
 
 // ==================== CỔNG API CHO BOT DISCORD & ỨNG DỤNG NGOÀI ====================
 
+const generateRandomKeyString = () => {
+  return `HASHX-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+};
+
 app.post('/api/admin/generate-key', async (req, res) => {
   const apiKey = req.headers['x-api-key'];
   if (!apiKey || apiKey !== ADMIN_API_KEY) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
-  const rawKey = `HASHX-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+  const count = parseInt(req.body?.amount || req.body?.count || req.query?.amount || req.query?.count || 1, 10);
+  if (count > 1) {
+    const maxCount = Math.min(count, 100);
+    const keySet = new Set();
+    while (keySet.size < maxCount) {
+      keySet.add(generateRandomKeyString());
+    }
+    const keys = Array.from(keySet);
+    await createRedeemKeys(keys);
+    return res.json({ count: keys.length, keys, key: keys[0] });
+  }
+
+  const rawKey = generateRandomKeyString();
   await createRedeemKey(rawKey);
 
-  return res.json({ key: rawKey });
+  return res.json({ key: rawKey, keys: [rawKey], count: 1 });
+});
+
+// Endpoint tạo hàng loạt key
+app.post('/api/admin/generate-multikey', async (req, res) => {
+  const apiKey = req.headers['x-api-key'];
+  if (!apiKey || apiKey !== ADMIN_API_KEY) {
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  const count = parseInt(req.body?.amount || req.body?.count || req.query?.amount || req.query?.count || 1, 10);
+  if (isNaN(count) || count < 1) {
+    return res.status(400).json({ error: 'Số lượng key không hợp lệ (tối thiểu là 1).' });
+  }
+  if (count > 100) {
+    return res.status(400).json({ error: 'Số lượng key tối đa cho mỗi lần tạo là 100.' });
+  }
+
+  const keySet = new Set();
+  while (keySet.size < count) {
+    keySet.add(generateRandomKeyString());
+  }
+  const keys = Array.from(keySet);
+  await createRedeemKeys(keys);
+
+  return res.json({ success: true, count: keys.length, keys });
 });
 
 // API kiểm tra tính hợp lệ của key (dành cho website khác như Halios)
@@ -281,7 +327,8 @@ app.get('/dashboard', authMiddleware, async (req, res) => {
   if (!user.is_activated) return res.redirect('/redeem');
 
   const links = await getLinksByUserId(user.id);
-  res.render('dashboard', { user, links });
+  const theme = buildThemeConfig(user);
+  res.render('dashboard', { user, links, theme });
 });
 
 // Cập nhật profile (Bio và Avatar URL)
@@ -292,6 +339,24 @@ app.post('/api/profile', authMiddleware, async (req, res) => {
     avatar_url: (avatar_url || '').trim()
   });
   res.redirect('/dashboard');
+});
+
+// Cập nhật Giao diện (Background, Gradient khung kiểu Discord & Nhạc nền)
+app.post('/api/appearance', authMiddleware, async (req, res) => {
+  try {
+    const cleanData = sanitizeAppearanceInput(req.body);
+    await updateUserAppearance(req.user.id, cleanData);
+    if (req.headers['content-type']?.includes('application/json')) {
+      return res.json({ success: true, theme: buildThemeConfig(cleanData) });
+    }
+    return res.redirect('/dashboard');
+  } catch (err) {
+    console.error('Lỗi cập nhật giao diện:', err);
+    if (req.headers['content-type']?.includes('application/json')) {
+      return res.status(500).json({ error: 'Không thể lưu cài đặt giao diện.' });
+    }
+    return res.redirect('/dashboard');
+  }
 });
 
 // Thêm liên kết mới
@@ -374,7 +439,8 @@ app.get('/:username', async (req, res) => {
   }
 
   const links = await getLinksByUserId(user.id);
-  res.render('public_profile', { user, links });
+  const theme = buildThemeConfig(user);
+  res.render('public_profile', { user, links, theme });
 });
 
 // Khởi động server (khi chạy độc lập / local)

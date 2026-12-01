@@ -34,6 +34,24 @@ export async function initDb() {
       bio TEXT DEFAULT 'Welcome to my profile',
       avatar_url TEXT DEFAULT 'https://api.dicebear.com/7.x/bottts/svg?seed=avatar',
       is_activated INTEGER DEFAULT 0,
+      bg_type TEXT DEFAULT 'color',
+      bg_color TEXT DEFAULT '#c2b6a6',
+      bg_gradient_end TEXT DEFAULT '#8c7d6b',
+      bg_gradient_angle INTEGER DEFAULT 135,
+      bg_image_url TEXT DEFAULT '',
+      bg_blur INTEGER DEFAULT 0,
+      bg_overlay INTEGER DEFAULT 20,
+      card_type TEXT DEFAULT 'color',
+      card_color TEXT DEFAULT '#faecd9',
+      card_gradient_end TEXT DEFAULT '#e7cfa9',
+      card_gradient_angle INTEGER DEFAULT 180,
+      card_opacity INTEGER DEFAULT 100,
+      card_blur INTEGER DEFAULT 12,
+      text_color TEXT DEFAULT '#1c1917',
+      music_url TEXT DEFAULT '',
+      music_title TEXT DEFAULT '',
+      music_volume INTEGER DEFAULT 50,
+      music_splash INTEGER DEFAULT 1,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`,
     `CREATE TABLE IF NOT EXISTS links (
@@ -56,6 +74,33 @@ export async function initDb() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`
   ]);
+
+  const userMigrations = [
+    "ALTER TABLE users ADD COLUMN bg_type TEXT DEFAULT 'color'",
+    "ALTER TABLE users ADD COLUMN bg_color TEXT DEFAULT '#c2b6a6'",
+    "ALTER TABLE users ADD COLUMN bg_gradient_end TEXT DEFAULT '#8c7d6b'",
+    "ALTER TABLE users ADD COLUMN bg_gradient_angle INTEGER DEFAULT 135",
+    "ALTER TABLE users ADD COLUMN bg_image_url TEXT DEFAULT ''",
+    "ALTER TABLE users ADD COLUMN bg_blur INTEGER DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN bg_overlay INTEGER DEFAULT 20",
+    "ALTER TABLE users ADD COLUMN card_type TEXT DEFAULT 'color'",
+    "ALTER TABLE users ADD COLUMN card_color TEXT DEFAULT '#faecd9'",
+    "ALTER TABLE users ADD COLUMN card_gradient_end TEXT DEFAULT '#e7cfa9'",
+    "ALTER TABLE users ADD COLUMN card_gradient_angle INTEGER DEFAULT 180",
+    "ALTER TABLE users ADD COLUMN card_opacity INTEGER DEFAULT 100",
+    "ALTER TABLE users ADD COLUMN card_blur INTEGER DEFAULT 12",
+    "ALTER TABLE users ADD COLUMN text_color TEXT DEFAULT '#1c1917'",
+    "ALTER TABLE users ADD COLUMN music_url TEXT DEFAULT ''",
+    "ALTER TABLE users ADD COLUMN music_title TEXT DEFAULT ''",
+    "ALTER TABLE users ADD COLUMN music_volume INTEGER DEFAULT 50",
+    "ALTER TABLE users ADD COLUMN music_splash INTEGER DEFAULT 1"
+  ];
+
+  for (const sql of userMigrations) {
+    try {
+      await db.execute(sql);
+    } catch (e) {}
+  }
 
   try {
     await db.execute("ALTER TABLE links ADD COLUMN subtitle TEXT DEFAULT ''");
@@ -105,6 +150,53 @@ export async function updateUserProfile(id, { bio, avatar_url }) {
   });
 }
 
+export async function updateUserAppearance(id, data) {
+  await initDb();
+  await db.execute({
+    sql: `UPDATE users SET
+      bg_type = ?,
+      bg_color = ?,
+      bg_gradient_end = ?,
+      bg_gradient_angle = ?,
+      bg_image_url = ?,
+      bg_blur = ?,
+      bg_overlay = ?,
+      card_type = ?,
+      card_color = ?,
+      card_gradient_end = ?,
+      card_gradient_angle = ?,
+      card_opacity = ?,
+      card_blur = ?,
+      text_color = ?,
+      music_url = ?,
+      music_title = ?,
+      music_volume = ?,
+      music_splash = ?
+    WHERE id = ?`,
+    args: [
+      data.bg_type,
+      data.bg_color,
+      data.bg_gradient_end,
+      data.bg_gradient_angle,
+      data.bg_image_url,
+      data.bg_blur,
+      data.bg_overlay,
+      data.card_type,
+      data.card_color,
+      data.card_gradient_end,
+      data.card_gradient_angle,
+      data.card_opacity,
+      data.card_blur,
+      data.text_color,
+      data.music_url,
+      data.music_title,
+      data.music_volume,
+      data.music_splash,
+      id
+    ]
+  });
+}
+
 export async function activateUserWithKey(key, userId) {
   await initDb();
   const keyRecord = await db.execute({
@@ -135,6 +227,17 @@ export async function createRedeemKey(code) {
     sql: 'INSERT INTO redeem_keys (code) VALUES (?)',
     args: [code]
   });
+}
+
+export async function createRedeemKeys(codes) {
+  await initDb();
+  if (!Array.isArray(codes) || codes.length === 0) return [];
+  const statements = codes.map(code => ({
+    sql: 'INSERT INTO redeem_keys (code) VALUES (?)',
+    args: [code]
+  }));
+  await db.batch(statements);
+  return codes;
 }
 
 export async function getLinksByUserId(userId) {
