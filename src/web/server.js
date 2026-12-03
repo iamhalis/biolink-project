@@ -37,6 +37,7 @@ import {
 } from './db.js';
 import { getIconSvg, detectPlatform, SOCIAL_PRESETS } from './utils/icons.js';
 import { buildThemeConfig, sanitizeAppearanceInput, THEME_PRESETS } from './utils/theme.js';
+import { AVATAR_FRAMES, getAvatarFrameSvg, getAvatarFrameStyles } from './utils/avatarFrames.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,6 +61,9 @@ app.locals.detectPlatform = detectPlatform;
 app.locals.SOCIAL_PRESETS = SOCIAL_PRESETS;
 app.locals.THEME_PRESETS = THEME_PRESETS;
 app.locals.buildThemeConfig = buildThemeConfig;
+app.locals.AVATAR_FRAMES = AVATAR_FRAMES;
+app.locals.getAvatarFrameSvg = getAvatarFrameSvg;
+app.locals.getAvatarFrameStyles = getAvatarFrameStyles;
 
 // Trust proxy (cần thiết cho Vercel & rate limiter)
 app.set('trust proxy', 1);

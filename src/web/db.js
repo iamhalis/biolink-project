@@ -33,6 +33,7 @@ export async function initDb() {
       password_hash TEXT NOT NULL,
       bio TEXT DEFAULT 'Welcome to my profile',
       avatar_url TEXT DEFAULT 'https://api.dicebear.com/7.x/bottts/svg?seed=avatar',
+      avatar_decoration TEXT DEFAULT 'none',
       is_activated INTEGER DEFAULT 0,
       bg_type TEXT DEFAULT 'color',
       bg_color TEXT DEFAULT '#c2b6a6',
@@ -104,7 +105,8 @@ export async function initDb() {
     "ALTER TABLE users ADD COLUMN music_title TEXT DEFAULT ''",
     "ALTER TABLE users ADD COLUMN music_volume INTEGER DEFAULT 50",
     "ALTER TABLE users ADD COLUMN music_splash INTEGER DEFAULT 1",
-    "ALTER TABLE users ADD COLUMN views INTEGER DEFAULT 0"
+    "ALTER TABLE users ADD COLUMN views INTEGER DEFAULT 0",
+    "ALTER TABLE users ADD COLUMN avatar_decoration TEXT DEFAULT 'none'"
   ];
 
   for (const sql of userMigrations) {
@@ -156,11 +158,16 @@ export async function createUser(username, passwordHash) {
   return result.lastInsertRowid;
 }
 
-export async function updateUserProfile(id, { bio, avatar_url }) {
+export async function updateUserProfile(id, { bio, avatar_url, avatar_decoration }) {
   await initDb();
   await db.execute({
-    sql: 'UPDATE users SET bio = COALESCE(?, bio), avatar_url = COALESCE(?, avatar_url) WHERE id = ?',
-    args: [bio !== undefined ? bio : null, avatar_url !== undefined ? avatar_url : null, id]
+    sql: 'UPDATE users SET bio = COALESCE(?, bio), avatar_url = COALESCE(?, avatar_url), avatar_decoration = COALESCE(?, avatar_decoration) WHERE id = ?',
+    args: [
+      bio !== undefined ? bio : null,
+      avatar_url !== undefined ? avatar_url : null,
+      avatar_decoration !== undefined ? avatar_decoration : null,
+      id
+    ]
   });
 }
 
@@ -189,7 +196,8 @@ export async function updateUserAppearance(id, data) {
       music_url = ?,
       music_title = ?,
       music_volume = ?,
-      music_splash = ?
+      music_splash = ?,
+      avatar_decoration = ?
     WHERE id = ?`,
     args: [
       data.bg_type,
@@ -214,6 +222,7 @@ export async function updateUserAppearance(id, data) {
       data.music_title,
       data.music_volume,
       data.music_splash,
+      data.avatar_decoration || 'none',
       id
     ]
   });

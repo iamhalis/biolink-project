@@ -40,6 +40,7 @@
       background: #ffffff;
       cursor: pointer;
     }
+    <%- getAvatarFrameStyles() %>
   </style>
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden" style="<%= theme.pageBgCss %>">
@@ -132,14 +133,19 @@
     </div>
 
     <!-- Avatar -->
-    <div class="relative mt-2">
+    <div class="relative inline-flex items-center justify-center mt-4 mb-2">
       <img src="<%= user.avatar_url %>" alt="<%= user.username %>" 
            onerror="this.src='https://api.dicebear.com/7.x/bottts/svg?seed=<%= user.username %>'"
-           class="w-24 h-24 rounded-full border-2 border-white/80 object-cover shadow-md bg-white">
+           class="w-24 h-24 rounded-full border-2 border-white/80 object-cover shadow-md bg-white relative z-10">
+      <% if (theme.avatar_decoration && theme.avatar_decoration !== 'none') { %>
+        <div class="pointer-events-none select-none absolute z-20" style="inset: -22%;">
+          <%- getAvatarFrameSvg(theme.avatar_decoration, 'public-avatar') %>
+        </div>
+      <% } %>
     </div>
 
     <!-- Username & Bio -->
-    <h1 class="text-xl font-bold font-mono mt-3.5 tracking-tight" style="color: inherit;">
+    <h1 class="text-xl font-bold font-mono mt-3 tracking-tight" style="color: inherit;">
       <%= user.username %>
     </h1>
     <p class="text-xs font-mono mt-1 px-4 leading-relaxed text-center" style="color: <%= theme.mutedTextColor %>;">

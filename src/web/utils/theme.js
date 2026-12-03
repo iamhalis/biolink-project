@@ -1,3 +1,5 @@
+import { getAvatarFrameById, sanitizeAvatarFrameId } from './avatarFrames.js';
+
 export const DEFAULT_APPEARANCE = {
   bg_type: 'color',
   bg_color: '#c2b6a6',
@@ -20,7 +22,8 @@ export const DEFAULT_APPEARANCE = {
   music_url: '',
   music_title: '',
   music_volume: 50,
-  music_splash: 1
+  music_splash: 1,
+  avatar_decoration: 'none'
 };
 
 export const THEME_PRESETS = [
@@ -187,7 +190,8 @@ export function sanitizeAppearanceInput(body = {}) {
     music_url: sanitizeHttpUrl(body.music_url),
     music_title: typeof body.music_title === 'string' ? body.music_title.trim().slice(0, 60) : '',
     music_volume: clampInt(body.music_volume, 0, 100, DEFAULT_APPEARANCE.music_volume),
-    music_splash: body.music_splash === '1' || body.music_splash === 1 || body.music_splash === true || body.music_splash === 'on' ? 1 : 0
+    music_splash: body.music_splash === '1' || body.music_splash === 1 || body.music_splash === true || body.music_splash === 'on' ? 1 : 0,
+    avatar_decoration: sanitizeAvatarFrameId(body.avatar_decoration)
   };
 }
 
@@ -257,7 +261,8 @@ export function buildThemeConfig(user = {}) {
     music_url: sanitizeHttpUrl(user.music_url || ''),
     music_title: typeof user.music_title === 'string' ? user.music_title.trim() : '',
     music_volume: clampInt(user.music_volume, 0, 100, DEFAULT_APPEARANCE.music_volume),
-    music_splash: user.music_splash === 0 || user.music_splash === false ? 0 : 1
+    music_splash: user.music_splash === 0 || user.music_splash === false ? 0 : 1,
+    avatar_decoration: sanitizeAvatarFrameId(user.avatar_decoration)
   };
 
   let pageBgCss = `background-color: ${raw.bg_color};`;
@@ -301,6 +306,7 @@ export function buildThemeConfig(user = {}) {
     socialColor: lightText ? raw.text_color : '#ffffff',
     pillBg: lightText ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.78)',
     youtubeId,
-    musicType: raw.music_url ? (youtubeId ? 'youtube' : 'audio') : 'none'
+    musicType: raw.music_url ? (youtubeId ? 'youtube' : 'audio') : 'none',
+    avatarDecoration: getAvatarFrameById(raw.avatar_decoration)
   };
 }
