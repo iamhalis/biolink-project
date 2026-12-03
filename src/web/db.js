@@ -57,6 +57,9 @@ export async function initDb() {
       music_title TEXT DEFAULT '',
       music_volume INTEGER DEFAULT 50,
       music_splash INTEGER DEFAULT 1,
+      card_tilt_enabled INTEGER DEFAULT 1,
+      card_tilt_angle INTEGER DEFAULT 14,
+      cursor_effect TEXT DEFAULT 'none',
       views INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )`,
@@ -106,7 +109,10 @@ export async function initDb() {
     "ALTER TABLE users ADD COLUMN music_volume INTEGER DEFAULT 50",
     "ALTER TABLE users ADD COLUMN music_splash INTEGER DEFAULT 1",
     "ALTER TABLE users ADD COLUMN views INTEGER DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN avatar_decoration TEXT DEFAULT 'none'"
+    "ALTER TABLE users ADD COLUMN avatar_decoration TEXT DEFAULT 'none'",
+    "ALTER TABLE users ADD COLUMN card_tilt_enabled INTEGER DEFAULT 1",
+    "ALTER TABLE users ADD COLUMN card_tilt_angle INTEGER DEFAULT 14",
+    "ALTER TABLE users ADD COLUMN cursor_effect TEXT DEFAULT 'none'"
   ];
 
   for (const sql of userMigrations) {
@@ -197,7 +203,10 @@ export async function updateUserAppearance(id, data) {
       music_title = ?,
       music_volume = ?,
       music_splash = ?,
-      avatar_decoration = ?
+      avatar_decoration = ?,
+      card_tilt_enabled = ?,
+      card_tilt_angle = ?,
+      cursor_effect = ?
     WHERE id = ?`,
     args: [
       data.bg_type,
@@ -223,6 +232,9 @@ export async function updateUserAppearance(id, data) {
       data.music_volume,
       data.music_splash,
       data.avatar_decoration || 'none',
+      data.card_tilt_enabled ? 1 : 0,
+      data.card_tilt_angle ?? 14,
+      data.cursor_effect || 'none',
       id
     ]
   });

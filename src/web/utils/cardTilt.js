@@ -5,12 +5,16 @@
 export function getCardTiltScript() {
   return `
     function attachCardMouseTilt(card, options = {}) {
-      if (!card || card.dataset.tiltBound === '1') return;
+      if (!card) return null;
+      if (card.dataset.tiltBound === '1' && card.__tiltController) {
+        return card.__tiltController;
+      }
 
       card.dataset.tiltBound = '1';
       card.style.transformOrigin = 'center center';
 
-      const maxTilt = typeof options.maxTilt === 'number' ? options.maxTilt : 14;
+      let isEnabled = options.enabled !== false;
+      let maxTilt = typeof options.maxTilt === 'number' ? options.maxTilt : 14;
       const scope = options.scope || document;
       const perspective = options.perspective || 750;
 
@@ -48,7 +52,7 @@ export function getCardTiltScript() {
       }
 
       function onMove(e) {
-        if (e.pointerType === 'touch') return;
+        if (!isEnabled || e.pointerType === 'touch') return;
         const rect = card.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
 
@@ -84,6 +88,30 @@ export function getCardTiltScript() {
       if (scope === document) {
         window.addEventListener('blur', resetTilt);
       }
+
+      const controller = {
+        setEnabled(next) {
+          isEnabled = Boolean(next);
+          if (!isEnabled) {
+            targetRx = 0;
+            targetRy = 0;
+            currentRx = 0;
+            currentRy = 0;
+            if (rafId) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            card.style.transform = '';
+          }
+        },
+        setMaxTilt(nextTilt) {
+          const parsed = Number(nextTilt);
+          if (!Number.isFinite(parsed)) return;
+          maxTilt = Math.max(1, Math.min(25, parsed));
+        }
+      };
+      card.__tiltController = controller;
+      return controller;
     }
   `;
 }

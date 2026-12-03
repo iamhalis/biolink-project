@@ -1,4 +1,5 @@
 import { getAvatarFrameById, sanitizeAvatarFrameId } from './avatarFrames.js';
+import { sanitizeCursorEffect } from './cursorEffects.js';
 
 export const DEFAULT_APPEARANCE = {
   bg_type: 'color',
@@ -23,7 +24,10 @@ export const DEFAULT_APPEARANCE = {
   music_title: '',
   music_volume: 50,
   music_splash: 1,
-  avatar_decoration: 'none'
+  avatar_decoration: 'none',
+  card_tilt_enabled: 1,
+  card_tilt_angle: 14,
+  cursor_effect: 'none'
 };
 
 export const THEME_PRESETS = [
@@ -191,7 +195,10 @@ export function sanitizeAppearanceInput(body = {}) {
     music_title: typeof body.music_title === 'string' ? body.music_title.trim().slice(0, 60) : '',
     music_volume: clampInt(body.music_volume, 0, 100, DEFAULT_APPEARANCE.music_volume),
     music_splash: body.music_splash === '1' || body.music_splash === 1 || body.music_splash === true || body.music_splash === 'on' ? 1 : 0,
-    avatar_decoration: sanitizeAvatarFrameId(body.avatar_decoration)
+    avatar_decoration: sanitizeAvatarFrameId(body.avatar_decoration),
+    card_tilt_enabled: body.card_tilt_enabled === '1' || body.card_tilt_enabled === 1 || body.card_tilt_enabled === true || body.card_tilt_enabled === 'on' ? 1 : 0,
+    card_tilt_angle: clampInt(body.card_tilt_angle, 1, 25, DEFAULT_APPEARANCE.card_tilt_angle),
+    cursor_effect: sanitizeCursorEffect(body.cursor_effect)
   };
 }
 
@@ -262,7 +269,10 @@ export function buildThemeConfig(user = {}) {
     music_title: typeof user.music_title === 'string' ? user.music_title.trim() : '',
     music_volume: clampInt(user.music_volume, 0, 100, DEFAULT_APPEARANCE.music_volume),
     music_splash: user.music_splash === 0 || user.music_splash === false ? 0 : 1,
-    avatar_decoration: sanitizeAvatarFrameId(user.avatar_decoration)
+    avatar_decoration: sanitizeAvatarFrameId(user.avatar_decoration),
+    card_tilt_enabled: user.card_tilt_enabled === 0 || user.card_tilt_enabled === '0' || user.card_tilt_enabled === false ? 0 : 1,
+    card_tilt_angle: clampInt(user.card_tilt_angle, 1, 25, DEFAULT_APPEARANCE.card_tilt_angle),
+    cursor_effect: sanitizeCursorEffect(user.cursor_effect)
   };
 
   let pageBgCss = `background-color: ${raw.bg_color};`;

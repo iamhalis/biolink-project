@@ -40,6 +40,7 @@ import { getIconSvg, detectPlatform, SOCIAL_PRESETS } from './utils/icons.js';
 import { buildThemeConfig, sanitizeAppearanceInput, THEME_PRESETS } from './utils/theme.js';
 import { AVATAR_FRAMES, getAvatarFrameSvg, getAvatarFrameStyles } from './utils/avatarFrames.js';
 import { getCardTiltScript } from './utils/cardTilt.js';
+import { CURSOR_EFFECTS, getCursorEffectScript } from './utils/cursorEffects.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -75,6 +76,8 @@ app.locals.AVATAR_FRAMES = AVATAR_FRAMES;
 app.locals.getAvatarFrameSvg = getAvatarFrameSvg;
 app.locals.getAvatarFrameStyles = getAvatarFrameStyles;
 app.locals.getCardTiltScript = getCardTiltScript;
+app.locals.CURSOR_EFFECTS = CURSOR_EFFECTS;
+app.locals.getCursorEffectScript = getCursorEffectScript;
 
 // Trust proxy (cần thiết cho Vercel & rate limiter)
 app.set('trust proxy', 1);

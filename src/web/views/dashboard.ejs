@@ -151,6 +151,7 @@
 
         <form id="appearance-form" action="/api/appearance" method="POST" class="space-y-4">
           <input type="hidden" name="avatar_decoration" id="input-avatar-decoration" value="<%= theme.avatar_decoration %>">
+          <input type="hidden" name="cursor_effect" id="input-cursor-effect" value="<%= theme.cursor_effect %>">
           <!-- PANEL 1: Khung / Card Theme -->
           <div id="app-panel-card" class="space-y-4">
             <div>
@@ -296,6 +297,57 @@
                   <input type="range" name="card_radius" id="input-card-radius" min="8" max="52" value="<%= theme.card_radius %>"
                     oninput="document.getElementById('val-card-radius').textContent = this.value + 'px'; syncAppearancePreview();"
                     class="w-full accent-black cursor-pointer">
+                </div>
+              </div>
+            </div>
+
+            <!-- Hiệu ứng theo dõi chuột & con trỏ -->
+            <div class="pt-3 border-t border-stone-100 space-y-3">
+              <div class="text-xs font-semibold text-stone-700 font-mono uppercase">🖱️ Hiệu ứng Chuột & Chuyển động</div>
+
+              <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-stone-50 border border-stone-200 cursor-pointer hover:bg-stone-100/70 transition">
+                <div>
+                  <div class="text-xs font-semibold font-mono text-stone-800">Khung nghiêng 3D theo chuột</div>
+                  <div class="text-[11px] text-stone-500">Khung card tự xoay nhẹ nhìn theo con trỏ chuột (trên máy tính).</div>
+                </div>
+                <input type="checkbox" name="card_tilt_enabled" id="input-card-tilt" value="1"
+                  <%= theme.card_tilt_enabled ? 'checked' : '' %>
+                  onchange="syncAppearancePreview()"
+                  class="w-4 h-4 accent-black rounded cursor-pointer shrink-0">
+              </label>
+
+              <div id="card-tilt-angle-wrap" class="transition-opacity <%= theme.card_tilt_enabled ? '' : 'opacity-45 pointer-events-none' %>">
+                <div class="flex justify-between text-xs font-mono text-stone-600 mb-1">
+                  <span class="font-semibold">ĐỘ NGHIÊNG KHUNG TỐI ĐA</span>
+                  <span id="val-card-tilt-angle"><%= theme.card_tilt_angle %>°</span>
+                </div>
+                <input type="range" name="card_tilt_angle" id="input-card-tilt-angle" min="1" max="25" step="1" value="<%= theme.card_tilt_angle %>"
+                  oninput="document.getElementById('val-card-tilt-angle').textContent = this.value + '°'; syncAppearancePreview();"
+                  class="w-full accent-black cursor-pointer">
+                <div class="flex justify-between text-[10px] font-mono text-stone-400 mt-0.5">
+                  <span>Nhẹ (1°)</span>
+                  <span>Vừa (14°)</span>
+                  <span>Mạnh (25°)</span>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-semibold text-stone-600 font-mono">HIỆU ỨNG CON TRỎ CHUỘT</label>
+                  <span class="text-[11px] font-mono text-stone-500">Thử rê chuột vào khung Preview →</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <% CURSOR_EFFECTS.forEach(fx => { %>
+                    <% const isSelected = theme.cursor_effect === fx.id; %>
+                    <button type="button"
+                      onclick="selectCursorEffect('<%= fx.id %>')"
+                      data-cursor-effect-id="<%= fx.id %>"
+                      title="<%= fx.description %>"
+                      class="cursor-effect-btn text-left px-3 py-2 rounded-xl border text-xs font-mono transition cursor-pointer flex items-center gap-2 <%= isSelected ? 'bg-black text-white border-black font-semibold ring-2 ring-stone-300 shadow-xs' : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-white hover:border-stone-400' %>">
+                      <span class="text-sm leading-none shrink-0"><%= fx.icon %></span>
+                      <span class="truncate"><%= fx.name %></span>
+                    </button>
+                  <% }) %>
                 </div>
               </div>
             </div>
@@ -868,6 +920,7 @@
 
               <% renderPreviewProfileCard(true, 'mobile'); %>
             </div>
+            <canvas class="preview-cursor-canvas pointer-events-none absolute inset-0 z-30 w-full h-full"></canvas>
           </div>
         </div>
 
@@ -911,6 +964,7 @@
                 <% renderPreviewProfileCard(false, 'pc-inline'); %>
               </div>
             </div>
+            <canvas class="preview-cursor-canvas pointer-events-none absolute inset-0 z-30 w-full h-full"></canvas>
           </div>
         </div>
 
@@ -941,25 +995,28 @@
         </div>
       </div>
 
-      <div class="preview-screen-el relative flex-1 overflow-y-auto flex items-center justify-center p-8" style="<%= theme.pageBgCss %>">
-        <div class="preview-bg-image-el fixed-bg absolute inset-0 bg-cover bg-center transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
-             style="<%= theme.bg_type === 'image' && theme.bg_image_url ? `background-image: url('${theme.bg_image_url}'); filter: blur(${theme.bg_blur}px); transform: scale(1.08);` : '' %>">
-        </div>
-        <div class="preview-bg-overlay-el absolute inset-0 transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
-             style="background-color: rgba(0,0,0,<%= (theme.bg_overlay / 100).toFixed(2) %>);">
-        </div>
-
-        <div class="preview-music-pill-el <%= theme.music_url ? 'flex' : 'hidden' %> items-center gap-2.5 absolute top-5 left-5 z-20 px-3.5 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs font-mono shadow-xl">
-          <span>🔊</span>
-          <div class="w-20 h-1 bg-white/30 rounded-full overflow-hidden shrink-0">
-            <div class="preview-music-bar-el h-full bg-white rounded-full" style="width: <%= theme.music_volume %>%"></div>
+      <div class="relative flex-1 overflow-hidden flex flex-col">
+        <div class="preview-screen-el relative flex-1 overflow-y-auto flex items-center justify-center p-8" style="<%= theme.pageBgCss %>">
+          <div class="preview-bg-image-el fixed-bg absolute inset-0 bg-cover bg-center transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+               style="<%= theme.bg_type === 'image' && theme.bg_image_url ? `background-image: url('${theme.bg_image_url}'); filter: blur(${theme.bg_blur}px); transform: scale(1.08);` : '' %>">
           </div>
-          <span class="preview-music-title-el truncate max-w-[180px]"><%= theme.music_title || 'Background Music' %></span>
-        </div>
+          <div class="preview-bg-overlay-el absolute inset-0 transition-all duration-200 <%= theme.bg_type === 'image' && theme.bg_image_url ? '' : 'hidden' %>"
+               style="background-color: rgba(0,0,0,<%= (theme.bg_overlay / 100).toFixed(2) %>);">
+          </div>
 
-        <div class="relative z-10 w-full flex justify-center my-auto">
-          <% renderPreviewProfileCard(false, 'pc-modal'); %>
+          <div class="preview-music-pill-el <%= theme.music_url ? 'flex' : 'hidden' %> items-center gap-2.5 absolute top-5 left-5 z-20 px-3.5 py-2 rounded-full bg-black/60 backdrop-blur-md border border-white/15 text-white text-xs font-mono shadow-xl">
+            <span>🔊</span>
+            <div class="w-20 h-1 bg-white/30 rounded-full overflow-hidden shrink-0">
+              <div class="preview-music-bar-el h-full bg-white rounded-full" style="width: <%= theme.music_volume %>%"></div>
+            </div>
+            <span class="preview-music-title-el truncate max-w-[180px]"><%= theme.music_title || 'Background Music' %></span>
+          </div>
+
+          <div class="relative z-10 w-full flex justify-center my-auto">
+            <% renderPreviewProfileCard(false, 'pc-modal'); %>
+          </div>
         </div>
+        <canvas class="preview-cursor-canvas pointer-events-none absolute inset-0 z-30 w-full h-full"></canvas>
       </div>
     </div>
   </div>
@@ -1504,6 +1561,44 @@
       document.querySelectorAll('.preview-music-bar-el').forEach(el => {
         el.style.width = musicVol + '%';
       });
+
+      const tiltEnabled = document.getElementById('input-card-tilt')?.checked !== false;
+      const tiltAngle = parseInt(document.getElementById('input-card-tilt-angle')?.value || '14', 10);
+      const tiltAngleWrap = document.getElementById('card-tilt-angle-wrap');
+      if (tiltAngleWrap) {
+        tiltAngleWrap.classList.toggle('opacity-45', !tiltEnabled);
+        tiltAngleWrap.classList.toggle('pointer-events-none', !tiltEnabled);
+      }
+      previewTiltControllers.forEach(ctrl => {
+        if (!ctrl) return;
+        ctrl.setMaxTilt(tiltAngle);
+        ctrl.setEnabled(tiltEnabled);
+      });
+
+      const cursorEffect = document.getElementById('input-cursor-effect')?.value || 'none';
+      previewCursorControllers.forEach(ctrl => ctrl && ctrl.setEffect(cursorEffect));
+    }
+
+    function selectCursorEffect(effectId) {
+      const hiddenInput = document.getElementById('input-cursor-effect');
+      if (hiddenInput) hiddenInput.value = effectId;
+
+      document.querySelectorAll('.cursor-effect-btn').forEach(btn => {
+        const active = btn.dataset.cursorEffectId === effectId;
+        btn.classList.toggle('bg-black', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-black', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-stone-300', active);
+        btn.classList.toggle('shadow-xs', active);
+
+        btn.classList.toggle('bg-stone-50', !active);
+        btn.classList.toggle('text-stone-700', !active);
+        btn.classList.toggle('border-stone-200', !active);
+      });
+
+      syncAppearancePreview();
     }
 
     // Lưu giao diện bằng fetch để mượt mà không mất vị trí cuộn
@@ -1538,7 +1633,10 @@
         music_title: document.getElementById('input-music-title').value,
         music_volume: document.getElementById('input-music-volume').value,
         music_splash: document.getElementById('input-music-splash').checked,
-        avatar_decoration: document.getElementById('input-avatar-decoration').value
+        avatar_decoration: document.getElementById('input-avatar-decoration').value,
+        card_tilt_enabled: document.getElementById('input-card-tilt').checked,
+        card_tilt_angle: document.getElementById('input-card-tilt-angle').value,
+        cursor_effect: document.getElementById('input-cursor-effect').value
       };
 
       try {
@@ -1561,13 +1659,30 @@
       }
     });
 
-    syncAppearancePreview();
-
     <%- getCardTiltScript() %>
+    <%- getCursorEffectScript() %>
+
+    const previewTiltControllers = [];
+    const previewCursorControllers = [];
     document.querySelectorAll('.preview-screen-el').forEach(screen => {
       const card = screen.querySelector('.preview-card-el');
-      if (card) attachCardMouseTilt(card, { scope: screen, maxTilt: 12, perspective: 800 });
+      if (card) {
+        previewTiltControllers.push(attachCardMouseTilt(card, {
+          scope: screen,
+          maxTilt: parseInt(document.getElementById('input-card-tilt-angle')?.value || '14', 10),
+          perspective: 800,
+          enabled: document.getElementById('input-card-tilt')?.checked !== false
+        }));
+      }
     });
+    document.querySelectorAll('.preview-cursor-canvas').forEach(canvas => {
+      previewCursorControllers.push(attachCursorEffect(canvas, {
+        scope: canvas.parentElement,
+        effect: document.getElementById('input-cursor-effect')?.value || 'none'
+      }));
+    });
+
+    syncAppearancePreview();
 
     // ==================== CHỈNH SỬA LIÊN KẾT & RESET VIEW ====================
     const LINKS_DATA = JSON.parse(document.getElementById('links-data').textContent);
