@@ -103,7 +103,7 @@
   <% } %>
 
   <!-- Khung Profile Card (Gradient / Glassmorphism) -->
-  <div class="relative z-10 w-full shadow-2xl border flex flex-col items-center my-12 md:my-6 transition-all"
+  <div id="profile-card" class="relative z-10 w-full shadow-2xl border flex flex-col items-center my-12 md:my-6 transition-colors duration-200"
        style="<%= theme.cardStyleCss %>">
     
     <!-- Top Header Bar (Biểu tượng bên trái, nút Chia sẻ bên phải) -->
@@ -246,6 +246,9 @@
     } catch(e) {
       console.error(e);
     }
+
+    <%- getCardTiltScript() %>
+    attachCardMouseTilt(document.getElementById('profile-card'), { maxTilt: 4 });
   </script>
 
   <% if (theme.musicType !== 'none') { %>

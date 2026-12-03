@@ -747,7 +747,7 @@
 
       function renderPreviewProfileCard(isCompact, previewKey = 'mobile') {
     %>
-      <div class="preview-card-el w-full my-auto flex flex-col items-center text-center border shadow-xl transition-all duration-200"
+      <div class="preview-card-el w-full my-auto flex flex-col items-center text-center border shadow-xl transition-[background,border-color,color,padding,border-radius,max-width] duration-200"
            data-compact="<%= isCompact ? '1' : '0' %>"
            style="<%= theme.cardStyleCss %>">
         <!-- Header giả lập -->
@@ -1574,6 +1574,12 @@
     });
 
     syncAppearancePreview();
+
+    <%- getCardTiltScript() %>
+    document.querySelectorAll('.preview-screen-el').forEach(screen => {
+      const card = screen.querySelector('.preview-card-el');
+      if (card) attachCardMouseTilt(card, { scope: screen, maxTilt: 4 });
+    });
 
     // ==================== CHỈNH SỬA LIÊN KẾT & RESET VIEW ====================
     const LINKS_DATA = JSON.parse(document.getElementById('links-data').textContent);
