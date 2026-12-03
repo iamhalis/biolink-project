@@ -907,14 +907,6 @@
               <div class="relative z-10 w-full flex justify-center my-auto">
                 <% renderPreviewProfileCard(false, 'pc-inline'); %>
               </div>
-
-              <!-- QR Badge góc phải Desktop -->
-              <div class="absolute bottom-5 right-5 z-20 bg-white/90 backdrop-blur p-3 rounded-2xl shadow-xl border border-stone-200 flex flex-col items-center">
-                <div class="w-16 h-16 rounded-lg bg-stone-900/10 border border-stone-300 flex items-center justify-center text-[10px] font-mono text-stone-600">
-                  QR
-                </div>
-                <span class="text-[10px] text-stone-600 mt-1.5 font-mono font-medium">Quét mã QR</span>
-              </div>
             </div>
           </div>
         </div>
@@ -964,13 +956,6 @@
 
         <div class="relative z-10 w-full flex justify-center my-auto">
           <% renderPreviewProfileCard(false, 'pc-modal'); %>
-        </div>
-
-        <div class="hidden md:flex flex-col items-center absolute bottom-5 right-5 z-20 bg-white/90 backdrop-blur p-3 rounded-2xl shadow-xl border border-stone-200">
-          <div class="w-16 h-16 rounded-lg bg-stone-900/10 border border-stone-300 flex items-center justify-center text-[10px] font-mono text-stone-600">
-            QR
-          </div>
-          <span class="text-[10px] text-stone-600 mt-1.5 font-mono font-medium">Quét mã trên điện thoại</span>
         </div>
       </div>
     </div>
@@ -1578,7 +1563,7 @@
     <%- getCardTiltScript() %>
     document.querySelectorAll('.preview-screen-el').forEach(screen => {
       const card = screen.querySelector('.preview-card-el');
-      if (card) attachCardMouseTilt(card, { scope: screen, maxTilt: 7.5, maxShift: 6, perspective: 850 });
+      if (card) attachCardMouseTilt(card, { scope: screen, maxTilt: 5, perspective: 1200 });
     });
 
     // ==================== CHỈNH SỬA LIÊN KẾT & RESET VIEW ====================

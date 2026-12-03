@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= user.username %> | Bio-Link</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     .link-card-item {
       background: <%= theme.itemBg %>;
@@ -216,12 +215,6 @@
     </div>
   </div>
 
-  <!-- QR Code góc màn hình desktop -->
-  <div class="hidden md:flex flex-col items-center fixed bottom-6 right-6 z-20 bg-white/90 backdrop-blur p-3.5 rounded-2xl shadow-xl border border-stone-200">
-    <div id="qrcode"></div>
-    <span class="text-[11px] text-stone-600 mt-2 font-mono font-medium">Quét mã trên điện thoại</span>
-  </div>
-
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-stone-900 text-white text-xs font-mono px-4 py-2 rounded-full opacity-0 pointer-events-none transition-all duration-300 shadow-lg">
     Đã sao chép liên kết trang!
   </div>
@@ -237,18 +230,8 @@
       });
     }
 
-    try {
-      new QRCode(document.getElementById("qrcode"), {
-        text: window.location.href,
-        width: 88,
-        height: 88
-      });
-    } catch(e) {
-      console.error(e);
-    }
-
     <%- getCardTiltScript() %>
-    attachCardMouseTilt(document.getElementById('profile-card'), { maxTilt: 7.5, maxShift: 10, perspective: 850 });
+    attachCardMouseTilt(document.getElementById('profile-card'), { maxTilt: 5, perspective: 1200 });
   </script>
 
   <% if (theme.musicType !== 'none') { %>
