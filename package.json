@@ -1,6 +1,6 @@
 {
   "name": "biolink-project",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "src/web/server.js",
   "type": "module",
   "scripts": {

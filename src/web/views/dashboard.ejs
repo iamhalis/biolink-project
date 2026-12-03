@@ -15,6 +15,9 @@
         B
       </div>
       <span class="font-bold text-base font-mono tracking-tight">BioLink Manager</span>
+      <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 border border-stone-200">
+        v<%= typeof APP_VERSION !== 'undefined' ? APP_VERSION : '1.1.0' %>
+      </span>
     </div>
 
     <div class="flex items-center gap-3">
@@ -1563,7 +1566,7 @@
     <%- getCardTiltScript() %>
     document.querySelectorAll('.preview-screen-el').forEach(screen => {
       const card = screen.querySelector('.preview-card-el');
-      if (card) attachCardMouseTilt(card, { scope: screen, maxTilt: 5, perspective: 1200 });
+      if (card) attachCardMouseTilt(card, { scope: screen, maxTilt: 12, perspective: 800 });
     });
 
     // ==================== CHỈNH SỬA LIÊN KẾT & RESET VIEW ====================

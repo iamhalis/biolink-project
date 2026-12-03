@@ -6,6 +6,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { authMiddleware } from './middleware/auth.js';
@@ -57,6 +58,14 @@ initDb().catch(err => {
 const app = express();
 
 // Đăng ký helper và presets cho EJS template
+let appVersion = '1.1.0';
+try {
+  const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../../package.json'), 'utf8'));
+  if (pkgJson && pkgJson.version) appVersion = pkgJson.version;
+} catch {
+  // giữ giá trị mặc định nếu không đọc được package.json
+}
+app.locals.APP_VERSION = appVersion;
 app.locals.getIconSvg = getIconSvg;
 app.locals.detectPlatform = detectPlatform;
 app.locals.SOCIAL_PRESETS = SOCIAL_PRESETS;
