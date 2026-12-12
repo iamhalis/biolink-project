@@ -33,6 +33,7 @@ import {
   resetAllLinkClicks,
   moveLinkOrder,
   deleteLink,
+  syncUserLinks,
   getLinkById,
   incrementLinkClicks
 } from './db.js';
@@ -388,12 +389,117 @@ app.get('/dashboard', authMiddleware, async (req, res) => {
 
 // Cập nhật profile (Bio và Avatar URL)
 app.post('/api/profile', authMiddleware, async (req, res) => {
-  const { bio, avatar_url } = req.body;
-  await updateUserProfile(req.user.id, {
-    bio: (bio || '').trim(),
-    avatar_url: (avatar_url || '').trim()
-  });
-  res.redirect('/dashboard');
+  try {
+    const cleanBio = typeof req.body?.bio === 'string' ? req.body.bio.trim().slice(0, 300) : '';
+    const rawAvatar = typeof req.body?.avatar_url === 'string' ? req.body.avatar_url.trim() : '';
+    const normalizedAvatar = rawAvatar ? normalizeHttpUrl(rawAvatar) : '';
+    if (rawAvatar && !normalizedAvatar) {
+      return wantsJsonResponse(req)
+        ? res.status(400).json({ error: 'Avatar URL không hợp lệ (cần http:// hoặc https://).' })
+        : res.status(400).send('Avatar URL không hợp lệ.');
+    }
+
+    await updateUserProfile(req.user.id, {
+      bio: cleanBio,
+      avatar_url: normalizedAvatar || rawAvatar
+    });
+
+    return sendActionResult(req, res, {
+      success: true,
+      profile: {
+        bio: cleanBio,
+        avatar_url: normalizedAvatar || rawAvatar
+      }
+    });
+  } catch (err) {
+    console.error('Lỗi cập nhật hồ sơ:', err);
+    if (wantsJsonResponse(req)) {
+      return res.status(500).json({ error: 'Không thể lưu thay đổi hồ sơ.' });
+    }
+    return res.redirect('/dashboard');
+  }
+});
+
+// Lưu toàn bộ Dashboard (Hồ sơ + Giao diện + Danh sách liên kết) một lần
+app.post('/api/dashboard/save', authMiddleware, async (req, res) => {
+  try {
+    const { profile, appearance, links } = req.body || {};
+
+    let cleanProfile = null;
+    if (profile && typeof profile === 'object') {
+      const cleanBio = typeof profile.bio === 'string' ? profile.bio.trim().slice(0, 300) : '';
+      const rawAvatar = typeof profile.avatar_url === 'string' ? profile.avatar_url.trim() : '';
+      const normalizedAvatar = rawAvatar ? normalizeHttpUrl(rawAvatar) : '';
+      if (rawAvatar && !normalizedAvatar) {
+        return res.status(400).json({ error: 'Avatar URL không hợp lệ (cần http:// hoặc https://).' });
+      }
+      cleanProfile = {
+        bio: cleanBio,
+        avatar_url: normalizedAvatar || rawAvatar
+      };
+    }
+
+    let sanitizedLinks = null;
+    if (Array.isArray(links)) {
+      sanitizedLinks = [];
+      for (let i = 0; i < links.length; i++) {
+        const item = links[i] || {};
+        const cleanTitle = typeof item.title === 'string' && item.title.trim()
+          ? item.title.trim().slice(0, 100)
+          : 'Liên kết mới';
+        const normalizedUrl = normalizeHttpUrl(item.url);
+        if (!normalizedUrl) {
+          return res.status(400).json({
+            error: `Đường dẫn URL của "${cleanTitle}" không hợp lệ.`
+          });
+        }
+        const cleanType = item.type === 'social' ? 'social' : 'link';
+        const cleanSubtitle = cleanType === 'link' && typeof item.subtitle === 'string'
+          ? item.subtitle.trim().slice(0, 140)
+          : '';
+        const cleanIcon = typeof item.icon === 'string' ? item.icon.trim().slice(0, 40) : '';
+        const activeFlag = (item.is_active === 0 || item.is_active === false || item.is_active === '0') ? 0 : 1;
+
+        sanitizedLinks.push({
+          id: item.id,
+          title: cleanTitle,
+          url: normalizedUrl,
+          subtitle: cleanSubtitle,
+          icon: cleanIcon,
+          type: cleanType,
+          is_active: activeFlag
+        });
+      }
+    }
+
+    if (cleanProfile) {
+      await updateUserProfile(req.user.id, cleanProfile);
+    }
+    if (appearance && typeof appearance === 'object') {
+      const cleanAppearance = sanitizeAppearanceInput(appearance);
+      await updateUserAppearance(req.user.id, cleanAppearance);
+    }
+    if (sanitizedLinks !== null) {
+      await syncUserLinks(req.user.id, sanitizedLinks);
+    }
+
+    const updatedUser = await getUserById(req.user.id);
+    const updatedLinks = await getLinksByUserId(req.user.id);
+    const updatedTheme = buildThemeConfig(updatedUser);
+
+    return res.json({
+      success: true,
+      profile: {
+        bio: updatedUser.bio || '',
+        avatar_url: updatedUser.avatar_url || ''
+      },
+      theme: updatedTheme,
+      links: updatedLinks
+    });
+  } catch (err) {
+    console.error('Lỗi lưu dashboard:', err);
+    return res.status(500).json({ error: 'Không thể lưu thay đổi. Vui lòng thử lại.' });
+  }
 });
 
 // Reset lượt xem trang cá nhân (Profile Views)
@@ -433,7 +539,9 @@ app.post('/api/links/add', authMiddleware, async (req, res) => {
   const { title, url, subtitle, icon, type } = req.body;
   const normalizedUrl = normalizeHttpUrl(url);
   if (!normalizedUrl) {
-    return res.status(400).send('Đường dẫn URL không hợp lệ.');
+    return wantsJsonResponse(req)
+      ? res.status(400).json({ error: 'Đường dẫn URL không hợp lệ.' })
+      : res.status(400).send('Đường dẫn URL không hợp lệ.');
   }
 
   await addLink(
@@ -444,7 +552,8 @@ app.post('/api/links/add', authMiddleware, async (req, res) => {
     icon || '',
     type === 'social' ? 'social' : 'link'
   );
-  res.redirect('/dashboard');
+  const links = await getLinksByUserId(req.user.id);
+  return sendActionResult(req, res, { success: true, links });
 });
 
 // Chỉnh sửa từng liên kết
@@ -533,7 +642,7 @@ app.post('/api/links/:id/delete', authMiddleware, async (req, res) => {
   if (!isNaN(linkId)) {
     await deleteLink(linkId, req.user.id);
   }
-  res.redirect('/dashboard');
+  return sendActionResult(req, res, { success: true });
 });
 
 // ==================== TRANG BIO CÔNG KHAI & ĐẾM CLICKS ====================

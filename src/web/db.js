@@ -402,6 +402,68 @@ export async function deleteLink(linkId, userId) {
   });
 }
 
+export async function syncUserLinks(userId, links = []) {
+  await initDb();
+  const existing = await getLinksByUserId(userId);
+  const existingMap = new Map(existing.map(row => [Number(row.id), row]));
+  const keptIds = new Set();
+  const statements = [];
+
+  links.forEach((item, idx) => {
+    const numId = Number(item.id);
+    if (Number.isInteger(numId) && numId > 0 && existingMap.has(numId) && !keptIds.has(numId)) {
+      keptIds.add(numId);
+      statements.push({
+        sql: `UPDATE links
+          SET title = ?, url = ?, subtitle = ?, icon = ?, type = ?, is_active = ?, sort_order = ?
+          WHERE id = ? AND user_id = ?`,
+        args: [
+          item.title,
+          item.url,
+          item.subtitle,
+          item.icon,
+          item.type,
+          item.is_active ? 1 : 0,
+          idx,
+          numId,
+          userId
+        ]
+      });
+    } else {
+      statements.push({
+        sql: `INSERT INTO links (user_id, title, url, subtitle, icon, type, sort_order, is_active)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        args: [
+          userId,
+          item.title,
+          item.url,
+          item.subtitle,
+          item.icon,
+          item.type,
+          idx,
+          item.is_active ? 1 : 0
+        ]
+      });
+    }
+  });
+
+  existing.forEach(row => {
+    const rowId = Number(row.id);
+    if (!keptIds.has(rowId)) {
+      statements.push({
+        sql: 'DELETE FROM links WHERE id = ? AND user_id = ?',
+        args: [rowId, userId]
+      });
+    }
+  });
+
+  if (statements.length > 0) {
+    await db.batch(statements);
+  }
+
+  return await getLinksByUserId(userId);
+}
+
 export async function getLinkById(linkId) {
   await initDb();
   const result = await db.execute({
