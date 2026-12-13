@@ -714,7 +714,7 @@
                 ● Chưa lưu
               </span>
             </div>
-            <span class="text-[11px] text-stone-400">Kéo thả ⋮⋮ hoặc bấm ▲ ▼ để đổi thứ tự • Bấm ✏️ để sửa</span>
+            <span class="text-[11px] text-stone-400">Kéo thả ⋮⋮ để đổi thứ tự • Bấm ✏️ để sửa</span>
           </div>
 
           <div id="links-list-container" class="space-y-3">
@@ -1838,8 +1838,6 @@
       container.innerHTML = LINKS_DATA.map((link, idx) => {
         const isHidden = link.is_active === 0;
         const isDraftNew = Number(link.id) < 0;
-        const isFirst = idx === 0;
-        const isLast = idx === LINKS_DATA.length - 1;
         const eyeSvg = isHidden
           ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>`
           : `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>`;
@@ -1861,20 +1859,6 @@
                   <circle cx="5.5" cy="12.5" r="1.25"/>
                   <circle cx="10.5" cy="12.5" r="1.25"/>
                 </svg>
-              </div>
-
-              <!-- Nút bấm lên / xuống -->
-              <div class="flex flex-col gap-0.5 flex-shrink-0">
-                <button type="button" onclick="moveLink(${link.id}, 'up')" title="Di chuyển lên"
-                  ${isFirst ? 'disabled' : ''}
-                  class="w-6 h-5 flex items-center justify-center rounded-md border border-stone-200 text-[10px] text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition">
-                  ▲
-                </button>
-                <button type="button" onclick="moveLink(${link.id}, 'down')" title="Di chuyển xuống"
-                  ${isLast ? 'disabled' : ''}
-                  class="w-6 h-5 flex items-center justify-center rounded-md border border-stone-200 text-[10px] text-stone-500 hover:bg-stone-100 hover:text-stone-900 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition">
-                  ▼
-                </button>
               </div>
 
               <div class="w-9 h-9 rounded-full bg-stone-100 border border-stone-200 flex items-center justify-center flex-shrink-0 text-stone-800">
@@ -2249,14 +2233,6 @@
       updateDirtyState();
       showDashboardToast('Đã cập nhật xem trước • Bấm "Lưu tất cả" để lưu');
     });
-
-    function moveLink(linkId, direction) {
-      const idx = LINKS_DATA.findIndex(item => Number(item.id) === Number(linkId));
-      if (idx === -1) return;
-      const targetIdx = direction === 'up' ? idx - 1 : direction === 'down' ? idx + 1 : -1;
-      if (targetIdx < 0 || targetIdx >= LINKS_DATA.length) return;
-      reorderLinks(idx, targetIdx);
-    }
 
     function toggleLinkVisibility(linkId) {
       const link = LINKS_DATA.find(item => Number(item.id) === Number(linkId));
